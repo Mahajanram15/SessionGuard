@@ -24,7 +24,7 @@ export interface Phase1BenchmarkPanelProps {
 interface FeatureDefinition {
   key: string;
   label: string;
-  category: 'Distance' | 'Speed' | 'Entropy & Jumps' | 'Normalized Rates' | 'Temporal';
+  category: 'Distance' | 'Speed' | 'Direction' | 'Normalized Rates' | 'Temporal';
   unit?: string;
   decimals?: number;
   description: string;
@@ -32,12 +32,26 @@ interface FeatureDefinition {
 
 const PHASE1_FEATURES: FeatureDefinition[] = [
   {
+    key: 'clicks_per_1000_moves',
+    label: 'Clicks / 1k Moves',
+    category: 'Normalized Rates',
+    decimals: 2,
+    description: 'Total session click actions normalized per 1,000 movement events (N_min = 1).',
+  },
+  {
+    key: 'scrolls_per_1000_moves',
+    label: 'Scrolls / 1k Moves',
+    category: 'Normalized Rates',
+    decimals: 2,
+    description: 'Total session scroll actions normalized per 1,000 movement events (N_min = 1).',
+  },
+  {
     key: 'step_dist_median',
     label: 'Step Distance (Median)',
     category: 'Distance',
     unit: 'px',
     decimals: 2,
-    description: 'Median euclidean step displacement between consecutive movements.',
+    description: 'Median Euclidean step displacement across bounded distances (N_min = 10).',
   },
   {
     key: 'step_dist_iqr',
@@ -45,76 +59,60 @@ const PHASE1_FEATURES: FeatureDefinition[] = [
     category: 'Distance',
     unit: 'px',
     decimals: 2,
-    description: 'Interquartile range (P75 - P25) of movement step distances.',
+    description: 'Interquartile range (P75 - P25) of bounded step distances (N_min = 10).',
   },
   {
-    key: 'step_dist_p95',
-    label: 'Step Distance (P95)',
-    category: 'Distance',
-    unit: 'px',
+    key: 'dir_change_45_per_1000_pairs',
+    label: 'Turns > 45° / 1k Pairs',
+    category: 'Direction',
     decimals: 2,
-    description: '95th percentile step distance measuring long-stroke transitions.',
+    description: 'Direction changes exceeding 45 degrees normalized per 1,000 turn pairs (N_min = 10).',
   },
   {
-    key: 'step_speed_median',
-    label: 'Step Speed (Median)',
-    category: 'Speed',
-    unit: 'px/ms',
-    decimals: 4,
-    description: 'Median instantaneous speed across positive-time transitions.',
-  },
-  {
-    key: 'step_speed_iqr',
-    label: 'Step Speed (IQR)',
-    category: 'Speed',
-    unit: 'px/ms',
-    decimals: 4,
-    description: 'Velocity dispersion measuring human motor variability.',
-  },
-  {
-    key: 'step_speed_p95',
-    label: 'Step Speed (P95)',
-    category: 'Speed',
-    unit: 'px/ms',
-    decimals: 4,
-    description: '95th percentile velocity capturing ballistic movement bursts.',
-  },
-  {
-    key: 'direction_entropy',
-    label: 'Direction Entropy',
-    category: 'Entropy & Jumps',
-    unit: 'bits',
-    decimals: 4,
-    description: 'Shannon entropy across 8 directional octant bins [0.0 - 3.0 bits].',
-  },
-  {
-    key: 'jumps_per_1000_moves',
-    label: 'Jumps / 1k Moves',
-    category: 'Entropy & Jumps',
-    decimals: 2,
-    description: 'Step transitions exceeding training jump threshold D_jump (79.01 px).',
-  },
-  {
-    key: 'scrolls_per_1000_moves',
-    label: 'Scrolls / 1k Moves',
-    category: 'Normalized Rates',
-    decimals: 2,
-    description: 'Total session scroll actions normalized per 1,000 movement events.',
-  },
-  {
-    key: 'clicks_per_1000_moves',
-    label: 'Clicks / 1k Moves',
-    category: 'Normalized Rates',
-    decimals: 2,
-    description: 'Total session click actions normalized per 1,000 movement events.',
-  },
-  {
-    key: 'iei_p95',
-    label: 'Inter-Event Interval (P95)',
+    key: 'iei_median',
+    label: 'IEI (Median)',
     category: 'Temporal',
     unit: 'ms',
     decimals: 1,
-    description: '95th percentile interval across consecutive positive-time movements.',
+    description: 'Median inter-event interval across positive-time movements (N_min = 10).',
+  },
+  {
+    key: 'iei_p95',
+    label: 'IEI (P95)',
+    category: 'Temporal',
+    unit: 'ms',
+    decimals: 1,
+    description: '95th percentile inter-event interval capturing extended dwell pauses (N_min = 100).',
+  },
+  {
+    key: 'iei_cv',
+    label: 'IEI Coeff of Variation',
+    category: 'Temporal',
+    decimals: 4,
+    description: 'Temporal dispersion ratio (std / mean) across positive intervals (N_min = 10).',
+  },
+  {
+    key: 'pauses_250_per_1000_intervals',
+    label: 'Pauses ≥ 250ms / 1k Intervals',
+    category: 'Temporal',
+    decimals: 2,
+    description: 'Hesitation pauses (dt ≥ 250ms) per 1,000 positive intervals (N_min = 10).',
+  },
+  {
+    key: 'speed_median',
+    label: 'Speed (Median)',
+    category: 'Speed',
+    unit: 'px/s',
+    decimals: 2,
+    description: 'Median instantaneous speed across eligible bounded movement steps (N_min = 10).',
+  },
+  {
+    key: 'speed_p95',
+    label: 'Speed (P95)',
+    category: 'Speed',
+    unit: 'px/s',
+    decimals: 2,
+    description: '95th percentile speed capturing peak ballistic strokes (N_min = 100).',
   },
 ];
 
@@ -125,6 +123,10 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
   error,
   onRefresh,
 }) => {
+  // Prevent rendering stale data if data.session_id does not match the currently selected session
+  const isStale = Boolean(data && data.session_id && sessionId && data.session_id !== sessionId);
+  const activeData = isStale ? null : data;
+
   if (!sessionId) {
     return (
       <div className="glass-panel p-6 rounded-xl border border-border/80">
@@ -214,7 +216,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
       )}
 
       {/* 3b. Idle / Not Yet Inspected State */}
-      {!loading && !error && !data && (
+      {!loading && !error && !activeData && (
         <div className="p-6 rounded-xl bg-surface-elevated/40 border border-border/60 flex flex-col items-center justify-center space-y-2 text-slate-300 text-center">
           <Activity className="w-5 h-5 text-primary-400" />
           <span className="text-xs font-mono">No benchmark diagnostics loaded for session {sessionId}.</span>
@@ -225,13 +227,23 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
       )}
 
       {/* 4. Loaded Data View */}
-      {!loading && !error && data && (() => {
-        const isSuitable = data.is_suitable_for_extraction;
-        const status = data.status || (isSuitable ? 'OK' : 'REJECTED_SEQUENCE_BREAK');
-        const features = data.features;
-        const counts = data.observation_counts;
-        const diag = data.diagnostics || {};
-        const meta = data.metadata || {};
+      {!loading && !error && activeData && (() => {
+        const isSuitable = activeData.is_suitable_for_extraction;
+        const status = activeData.status || (isSuitable ? 'OK' : 'REJECTED_SEQUENCE_BREAK');
+        const features = activeData.features;
+        const counts = activeData.observation_counts;
+        const diag = activeData.diagnostics || {};
+        const meta = activeData.metadata || {};
+
+        const seqBreaks = diag.sequence_break_count ?? diag.n_sequence_breaks ?? 0;
+        const validSegmentsCount = diag.total_movement_segments ?? diag.segments_count ?? 0;
+        const validMovesCount = diag.total_valid_movement_events ?? diag.mouse_move_count ?? 0;
+        const segmentLengthsList: number[] = diag.segment_lengths ?? diag.valid_segments_lengths ?? [];
+        const longestSegmentLen = diag.longest_segment_length ?? (segmentLengthsList.length ? Math.max(...segmentLengthsList) : 0);
+        const rawEventsCount = diag.total_events_received ?? diag.n_raw_events ?? 0;
+        const dupTimestampsCount = diag.duplicate_dt_count ?? diag.n_duplicate_timestamps ?? 0;
+        const negDtCount = diag.negative_dt_count ?? diag.n_negative_dt ?? 0;
+        const zeroDistCount = diag.zero_dist_count ?? diag.n_zero_distance_moves ?? 0;
 
         return (
           <div className="space-y-4">
@@ -239,7 +251,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
             <div className="p-3.5 rounded-xl bg-surface-elevated/50 border border-border/80 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-slate-400">
-                  Session: <span className="text-slate-200 font-bold">{data.session_id}</span>
+                  Session: <span className="text-slate-200 font-bold">{activeData.session_id}</span>
                 </span>
                 <span className="text-slate-500">|</span>
                 <div className="flex items-center space-x-1.5">
@@ -290,7 +302,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                       Session Unsuitable for Phase 1 Feature Extraction
                     </h4>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
-                      {data.rejection_reason ||
+                      {activeData.rejection_reason ||
                         'A sequence break or malformed movement event occurred during this session. To prevent calculating artificial step transitions across non-contiguous events or skewing normalized movement denominators, the Phase 1 live adapter has failed closed.'}
                     </p>
                     <p className="text-[10px] text-slate-400 font-mono pt-1">
@@ -308,25 +320,25 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div className="bg-surface/80 p-2 rounded border border-border/40">
                         <span className="text-slate-400 block text-[10px]">Sequence Breaks</span>
-                        <span className="text-rose-400 font-bold">{diag.n_sequence_breaks ?? 0}</span>
+                        <span className="text-rose-400 font-bold">{seqBreaks}</span>
                       </div>
                       <div className="bg-surface/80 p-2 rounded border border-border/40">
                         <span className="text-slate-400 block text-[10px]">Valid Segments</span>
-                        <span className="text-slate-200 font-bold">{diag.segments_count ?? 0}</span>
+                        <span className="text-slate-200 font-bold">{validSegmentsCount}</span>
                       </div>
                       <div className="bg-surface/80 p-2 rounded border border-border/40">
                         <span className="text-slate-400 block text-[10px]">Valid Movement Events</span>
-                        <span className="text-slate-200 font-bold">{diag.total_valid_movement_events ?? 0}</span>
+                        <span className="text-slate-200 font-bold">{validMovesCount}</span>
                       </div>
                       <div className="bg-surface/80 p-2 rounded border border-border/40">
                         <span className="text-slate-400 block text-[10px]">Longest Segment</span>
-                        <span className="text-slate-200 font-bold">{diag.longest_segment_length ?? 0}</span>
+                        <span className="text-slate-200 font-bold">{longestSegmentLen}</span>
                       </div>
                     </div>
-                    {Array.isArray(diag.valid_segments_lengths) && diag.valid_segments_lengths.length > 0 && (
+                    {segmentLengthsList.length > 0 && (
                       <div className="text-[10px] text-slate-400">
                         <span>Segment lengths: </span>
-                        <span className="text-slate-300">[{diag.valid_segments_lengths.join(', ')}]</span>
+                        <span className="text-slate-300">[{segmentLengthsList.join(', ')}]</span>
                       </div>
                     )}
                   </div>
@@ -414,22 +426,26 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-mono">
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-mono">
                   <div className="p-2 rounded bg-surface/60 border border-border/40">
                     <span className="text-[10px] text-slate-400 block">Moves (N_moves)</span>
                     <span className="text-slate-100 font-bold">{counts.n_moves ?? 0}</span>
                   </div>
                   <div className="p-2 rounded bg-surface/60 border border-border/40">
-                    <span className="text-[10px] text-slate-400 block">Transitions (N_trans)</span>
-                    <span className="text-slate-100 font-bold">{counts.n_transitions ?? 0}</span>
+                    <span className="text-[10px] text-slate-400 block">Bounded Dists</span>
+                    <span className="text-slate-100 font-bold">{counts.n_bounded_distances ?? 0}</span>
                   </div>
                   <div className="p-2 rounded bg-surface/60 border border-border/40">
                     <span className="text-[10px] text-slate-400 block">Pos Δt (N_pos)</span>
                     <span className="text-slate-100 font-bold">{counts.n_pos_intervals ?? 0}</span>
                   </div>
                   <div className="p-2 rounded bg-surface/60 border border-border/40">
-                    <span className="text-[10px] text-slate-400 block">Angle Trans (N_ang)</span>
-                    <span className="text-slate-100 font-bold">{counts.n_angle_transitions ?? 0}</span>
+                    <span className="text-[10px] text-slate-400 block">Turn Pairs (N_turn)</span>
+                    <span className="text-slate-100 font-bold">{counts.n_turn_pairs ?? 0}</span>
+                  </div>
+                  <div className="p-2 rounded bg-surface/60 border border-border/40">
+                    <span className="text-[10px] text-slate-400 block">Eligible Speed</span>
+                    <span className="text-slate-100 font-bold">{counts.n_eligible_speed ?? 0}</span>
                   </div>
                   <div className="p-2 rounded bg-surface/60 border border-border/40">
                     <span className="text-[10px] text-slate-400 block">Clicks (N_clicks)</span>
@@ -461,21 +477,21 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                   <div className="p-2 rounded bg-surface/50 border border-border/30">
                     <span className="text-slate-400 block text-[10px]">Raw Events</span>
-                    <span className="text-slate-200 font-bold">{diag.n_raw_events ?? 0}</span>
+                    <span className="text-slate-200 font-bold">{rawEventsCount}</span>
                   </div>
                   <div className="p-2 rounded bg-surface/50 border border-border/30">
                     <span className="text-slate-400 block text-[10px]">Duplicate Timestamps</span>
-                    <span className="text-slate-200 font-bold">{diag.n_duplicate_timestamps ?? 0}</span>
+                    <span className="text-slate-200 font-bold">{dupTimestampsCount}</span>
                   </div>
                   <div className="p-2 rounded bg-surface/50 border border-border/30">
                     <span className="text-slate-400 block text-[10px]">Negative Δt</span>
-                    <span className={`font-bold ${(diag.n_negative_dt ?? 0) > 0 ? 'text-amber-400' : 'text-slate-200'}`}>
-                      {diag.n_negative_dt ?? 0}
+                    <span className={`font-bold ${negDtCount > 0 ? 'text-amber-400' : 'text-slate-200'}`}>
+                      {negDtCount}
                     </span>
                   </div>
                   <div className="p-2 rounded bg-surface/50 border border-border/30">
                     <span className="text-slate-400 block text-[10px]">Zero Distance Moves</span>
-                    <span className="text-slate-200 font-bold">{diag.n_zero_distance_moves ?? 0}</span>
+                    <span className="text-slate-200 font-bold">{zeroDistCount}</span>
                   </div>
                 </div>
               </div>

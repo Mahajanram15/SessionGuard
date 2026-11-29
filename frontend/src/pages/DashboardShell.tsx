@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ShieldCheck,
   Activity,
@@ -48,21 +48,30 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [benchmarkData, setBenchmarkData] = useState<Phase1BenchmarkResponse | null>(null);
   const [benchmarkLoading, setBenchmarkLoading] = useState<boolean>(false);
   const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
+  const activeBenchmarkSessionRef = useRef<string>('');
+  const activeInspectSessionRef = useRef<string>('');
 
   const fetchBenchmark = useCallback(async (sessionId: string) => {
     const sId = sessionId.trim();
     if (!sId) return;
+    activeBenchmarkSessionRef.current = sId;
     setBenchmarkLoading(true);
     setBenchmarkError(null);
     try {
       const data = await apiClient.getPhase1Benchmark(sId);
-      setBenchmarkData(data);
+      if (activeBenchmarkSessionRef.current === sId) {
+        setBenchmarkData(data);
+      }
     } catch (err: any) {
-      console.error('Phase 1 benchmark fetch failed:', err);
-      setBenchmarkError(err?.message || 'Failed to retrieve Phase 1 benchmark diagnostics.');
-      setBenchmarkData(null);
+      if (activeBenchmarkSessionRef.current === sId) {
+        console.error('Phase 1 benchmark fetch failed:', err);
+        setBenchmarkError(err?.message || 'Failed to retrieve Phase 1 benchmark diagnostics.');
+        setBenchmarkData(null);
+      }
     } finally {
-      setBenchmarkLoading(false);
+      if (activeBenchmarkSessionRef.current === sId) {
+        setBenchmarkLoading(false);
+      }
     }
   }, []);
 
@@ -103,6 +112,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       return;
     }
 
+    activeInspectSessionRef.current = sId;
     setInspectLoading(true);
     setInspectError(null);
 
@@ -114,15 +124,21 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         apiClient.getRiskScore(sId),
         apiClient.getExplanation(sId),
       ]);
-      setRiskData(riskRes);
-      setExplanationData(explRes);
+      if (activeInspectSessionRef.current === sId) {
+        setRiskData(riskRes);
+        setExplanationData(explRes);
+      }
     } catch (err: any) {
-      console.error('Session inspection failed:', err);
-      setInspectError(err?.message || 'Failed to retrieve session risk and ML explanation.');
-      setRiskData(null);
-      setExplanationData(null);
+      if (activeInspectSessionRef.current === sId) {
+        console.error('Session inspection failed:', err);
+        setInspectError(err?.message || 'Failed to retrieve session risk and ML explanation.');
+        setRiskData(null);
+        setExplanationData(null);
+      }
     } finally {
-      setInspectLoading(false);
+      if (activeInspectSessionRef.current === sId) {
+        setInspectLoading(false);
+      }
     }
   };
 

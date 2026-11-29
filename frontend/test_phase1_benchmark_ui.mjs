@@ -40,25 +40,26 @@ test('Phase 1 Benchmark UI: Successful extraction response mapping', async () =>
     status: 'OK',
     rejection_reason: null,
     features: {
+      clicks_per_1000_moves: 20.0,
+      scrolls_per_1000_moves: 50.0,
       step_dist_median: 12.3456,
       step_dist_iqr: 5.6789,
-      step_dist_p95: 45.6789,
-      step_speed_median: 0.1234,
-      step_speed_iqr: 0.0567,
-      step_speed_p95: 0.8901,
-      direction_entropy: 2.3456,
-      jumps_per_1000_moves: 10.0,
-      scrolls_per_1000_moves: 50.0,
-      clicks_per_1000_moves: 20.0,
+      dir_change_45_per_1000_pairs: 15.0,
+      iei_median: 32.5,
       iei_p95: 150.5,
+      iei_cv: 0.85,
+      pauses_250_per_1000_intervals: 10.0,
+      speed_median: 250.0,
+      speed_p95: 1200.0,
     },
     observation_counts: {
       n_moves: 100,
-      n_transitions: 99,
-      n_pos_intervals: 99,
-      n_angle_transitions: 98,
       n_clicks: 2,
       n_scrolls: 5,
+      n_pos_intervals: 99,
+      n_bounded_distances: 95,
+      n_turn_pairs: 90,
+      n_eligible_speed: 95,
     },
     diagnostics: {
       n_raw_events: 107,
@@ -163,25 +164,26 @@ test('Phase 1 Benchmark UI: Null/unavailable features preservation (not zero)', 
     status: 'OK',
     rejection_reason: null,
     features: {
+      clicks_per_1000_moves: 0.0,
+      scrolls_per_1000_moves: 0.0,
       step_dist_median: null, // denominator < N_min
       step_dist_iqr: null,
-      step_dist_p95: null,
-      step_speed_median: null,
-      step_speed_iqr: null,
-      step_speed_p95: null,
-      direction_entropy: null,
-      jumps_per_1000_moves: 0.0,
-      scrolls_per_1000_moves: 0.0,
-      clicks_per_1000_moves: 0.0,
+      dir_change_45_per_1000_pairs: null,
+      iei_median: null,
       iei_p95: null,
+      iei_cv: null,
+      pauses_250_per_1000_intervals: null,
+      speed_median: null,
+      speed_p95: null,
     },
     observation_counts: {
       n_moves: 5,
-      n_transitions: 4,
-      n_pos_intervals: 4,
-      n_angle_transitions: 3,
       n_clicks: 0,
       n_scrolls: 0,
+      n_pos_intervals: 4,
+      n_bounded_distances: 4,
+      n_turn_pairs: 3,
+      n_eligible_speed: 4,
     },
     diagnostics: {},
     metadata: {},
@@ -206,7 +208,7 @@ test('Phase 1 Benchmark UI: Null/unavailable features preservation (not zero)', 
   };
 
   assert.equal(checkUiValue(res.features.step_dist_median), 'Unavailable');
-  assert.equal(checkUiValue(res.features.jumps_per_1000_moves), '0.00');
+  assert.equal(checkUiValue(res.features.clicks_per_1000_moves), '0.00');
   assert.equal(checkUiValue(res.features.iei_p95), 'Unavailable');
 });
 
@@ -257,3 +259,29 @@ test('Phase 1 Benchmark UI: Safety Verification — Strictly No Model Inference 
   assert.equal(mockPayload.metadata.model_score_returned, false);
   assert.equal(mockPayload.metadata.security_decision_returned, false);
 });
+
+test('Phase 1 Benchmark UI: Stale response protection prevents out-of-order overwrite', async () => {
+  let activeBenchmarkSession = '';
+  let panelData = null;
+
+  async function mockInspectSession(sessionId, delayMs, responsePayload) {
+    activeBenchmarkSession = sessionId;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    // Stale guard matching DashboardShell / Phase1BenchmarkPanel implementation
+    if (activeBenchmarkSession === sessionId) {
+      panelData = responsePayload;
+    }
+  }
+
+  // Session A is requested first with a slow network response (50ms)
+  const reqA = mockInspectSession('sess_A', 50, { session_id: 'sess_A', features: { step_dist_median: 1.0 } });
+  // Session B is requested second with a fast network response (10ms)
+  const reqB = mockInspectSession('sess_B', 10, { session_id: 'sess_B', features: { step_dist_median: 2.0 } });
+
+  await Promise.all([reqA, reqB]);
+
+  // Session B was the latest inspected session, so panelData MUST be sess_B, NOT overwritten by sess_A
+  assert.equal(panelData.session_id, 'sess_B');
+  assert.equal(panelData.features.step_dist_median, 2.0);
+});
+
