@@ -756,6 +756,8 @@ class BehaviorEvidenceService:
             f"",
             f"## 3. Session API Telemetry Records & Burst Analysis",
             f"",
+            f"> **Zero-Payload Privacy Policy:** Parameter values, JSON request payloads, authorization tokens, cookies, and passwords are never captured or stored.",
+            f"",
             f"- **Total API Calls Logged:** {report.api_calls.total_calls}",
             f"- **Call Rate:** {report.api_calls.analysis.call_rate_per_sec:.2f} calls/sec",
             f"- **Burst Count (<250ms):** {report.api_calls.analysis.burst_count_250ms}",
