@@ -21,9 +21,15 @@ import {
   ExplanationResponse,
   ModelStatusResponse,
   Phase1BenchmarkResponse,
+  SessionFeaturesResponse,
+  SessionApiCallsResponse,
 } from '../types';
 import { apiClient } from '../services/api';
 import { Phase1BenchmarkPanel } from '../components/Phase1BenchmarkPanel';
+import { ReportDownloadButton } from '../components/ReportDownloadButton';
+import { MultiSignalExplanationPanel } from '../components/MultiSignalExplanationPanel';
+import { SessionApiCallsViewer } from '../components/SessionApiCallsViewer';
+import { BehavioralFeaturesViewer } from '../components/BehavioralFeaturesViewer';
 
 interface DashboardShellProps {
   stats: DashboardStats | null;
@@ -50,6 +56,66 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
   const activeBenchmarkSessionRef = useRef<string>('');
   const activeInspectSessionRef = useRef<string>('');
+
+  // Multi-signal behavioral evidence and 76 features state
+  const [sessionFeatures, setSessionFeatures] = useState<SessionFeaturesResponse | null>(null);
+  const [featuresLoading, setFeaturesLoading] = useState<boolean>(false);
+  const [featuresError, setFeaturesError] = useState<string | null>(null);
+
+  const [sessionApiCalls, setSessionApiCalls] = useState<SessionApiCallsResponse | null>(null);
+  const [apiCallsLoading, setApiCallsLoading] = useState<boolean>(false);
+  const [apiCallsError, setApiCallsError] = useState<string | null>(null);
+  const activeEvidenceSessionRef = useRef<string>('');
+
+  const fetchEvidence = useCallback(async (sessionId: string) => {
+    const sId = sessionId.trim();
+    if (!sId) return;
+    activeEvidenceSessionRef.current = sId;
+    setFeaturesLoading(true);
+    setFeaturesError(null);
+    setApiCallsLoading(true);
+    setApiCallsError(null);
+
+    // Fetch features
+    apiClient.getSessionFeatures(sId)
+      .then((data) => {
+        if (activeEvidenceSessionRef.current === sId) {
+          setSessionFeatures(data);
+        }
+      })
+      .catch((err) => {
+        if (activeEvidenceSessionRef.current === sId) {
+          console.error('Session features fetch failed:', err);
+          setFeaturesError(err?.message || 'Failed to retrieve session features.');
+          setSessionFeatures(null);
+        }
+      })
+      .finally(() => {
+        if (activeEvidenceSessionRef.current === sId) {
+          setFeaturesLoading(false);
+        }
+      });
+
+    // Fetch API calls
+    apiClient.getSessionApiCalls(sId)
+      .then((data) => {
+        if (activeEvidenceSessionRef.current === sId) {
+          setSessionApiCalls(data);
+        }
+      })
+      .catch((err) => {
+        if (activeEvidenceSessionRef.current === sId) {
+          console.error('Session API calls fetch failed:', err);
+          setApiCallsError(err?.message || 'Failed to retrieve session API telemetry.');
+          setSessionApiCalls(null);
+        }
+      })
+      .finally(() => {
+        if (activeEvidenceSessionRef.current === sId) {
+          setApiCallsLoading(false);
+        }
+      });
+  }, []);
 
   const fetchBenchmark = useCallback(async (sessionId: string) => {
     const sId = sessionId.trim();
@@ -118,6 +184,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
     // Concurrently fetch offline Phase 1 benchmark diagnostics (isolated from production ML inference)
     fetchBenchmark(sId);
+
+    // Concurrently fetch multi-signal features and session API calls
+    fetchEvidence(sId);
 
     try {
       const [riskRes, explRes] = await Promise.all([
@@ -344,6 +413,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 </>
               )}
             </button>
+
+            {inspectSessionId.trim() && (
+              <ReportDownloadButton
+                sessionId={inspectSessionId.trim()}
+                disabled={inspectLoading}
+              />
+            )}
           </div>
         </div>
 
@@ -400,6 +476,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
           return (
             <div className="space-y-4 pt-2">
+              {/* Multi-Signal Behavioral Evidence & Classification Explanation */}
+              <MultiSignalExplanationPanel
+                sessionId={inspectSessionId}
+                explanation={explanationData}
+                risk={riskData}
+              />
               {/* STAGE 6 TASK 2: Model Limitation Notice */}
               {isSessionExpB ? (
                 <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-200 text-xs space-y-1.5">
@@ -660,6 +742,24 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           );
         })()}
       </div>
+
+      {/* Session API Telemetry & Burst Analysis */}
+      {inspectSessionId && (
+        <SessionApiCallsViewer
+          apiData={sessionApiCalls}
+          loading={apiCallsLoading}
+          error={apiCallsError}
+        />
+      )}
+
+      {/* Complete Behavioral Feature Vector (76 Features) */}
+      {inspectSessionId && (
+        <BehavioralFeaturesViewer
+          featuresData={sessionFeatures}
+          loading={featuresLoading}
+          error={featuresError}
+        />
+      )}
 
       {/* Dedicated Diagnostic View: Phase 1 Live Telemetry Benchmark */}
       {inspectSessionId && (

@@ -59,7 +59,14 @@ class ExplanationResponse(BaseModel):
     session_id: str
     behavioral_integrity_score: float = Field(..., ge=0.0, le=1.0)
     decision: SecurityDecisionType
+    classification: Optional[Literal["HUMAN", "BOT", "UNCERTAIN"]] = Field(
+        default=None, description="Multi-signal classification determination"
+    )
     shap_contributions: List[ShapFeatureContribution] = Field(default_factory=list)
     rule_triggers: List[RuleTrigger] = Field(default_factory=list)
     ml_inference: Optional[ModelInferenceDetail] = Field(default=None, description="ML inference subsystem details")
+    main_reasons: List[str] = Field(default_factory=list, description="Primary reasons supporting the classification")
+    human_like_observations: List[str] = Field(default_factory=list, description="Natural human-like interaction patterns observed")
+    suspicious_observations: List[str] = Field(default_factory=list, description="Suspicious or automated interaction patterns observed")
+    unavailable_signals_and_limitations: List[str] = Field(default_factory=list, description="Data limitations and signals not captured")
 

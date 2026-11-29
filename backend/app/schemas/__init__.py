@@ -45,6 +45,15 @@ from backend.app.schemas.phase1_benchmark import (
     BENCHMARK_DISCLAIMER,
     BENCHMARK_DISTRIBUTION_WARNING,
 )
+from backend.app.schemas.session_evidence import (
+    SessionApiCallRecord,
+    SessionApiAnalysis,
+    SessionApiCallsResponse,
+    SessionFeatureItem,
+    SessionFeaturesResponse,
+    SessionEvidenceSummary,
+    SessionReportResponse,
+)
 
 __all__ = [
     "SessionStartRequest",

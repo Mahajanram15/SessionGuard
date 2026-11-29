@@ -18,6 +18,9 @@ import {
   CourseSearchResponse,
   EnrollmentResponse,
   Phase1BenchmarkResponse,
+  SessionFeaturesResponse,
+  SessionApiCallsResponse,
+  SessionReportResponse,
 } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
@@ -66,6 +69,62 @@ export const apiClient = {
       throw new Error(`Failed to fetch Phase 1 benchmark for session ${sessionId}`);
     }
     return res.json();
+  },
+
+  async getSessionFeatures(sessionId: string): Promise<SessionFeaturesResponse> {
+    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/features`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error(`Session ${sessionId} not found`);
+      }
+      throw new Error(`Failed to fetch features for session ${sessionId}`);
+    }
+    return res.json();
+  },
+
+  async getSessionApiCalls(sessionId: string): Promise<SessionApiCallsResponse> {
+    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/api-calls`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error(`Session ${sessionId} not found`);
+      }
+      throw new Error(`Failed to fetch API calls for session ${sessionId}`);
+    }
+    return res.json();
+  },
+
+  async getSessionReport(sessionId: string, format: 'json' | 'markdown' = 'json'): Promise<SessionReportResponse | string> {
+    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/report?format=${format}`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error(`Session ${sessionId} not found`);
+      }
+      throw new Error(`Failed to generate report for session ${sessionId}`);
+    }
+    if (format === 'markdown') {
+      return res.text();
+    }
+    return res.json();
+  },
+
+  async downloadSessionReport(sessionId: string, format: 'json' | 'markdown' = 'json'): Promise<void> {
+    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/report?format=${format}`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error(`Session ${sessionId} not found`);
+      }
+      throw new Error(`Failed to download report for session ${sessionId}`);
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = format === 'markdown' ? `crosstrace-report-${sessionId}.md` : `crosstrace-report-${sessionId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
   },
 };
 

@@ -73,25 +73,17 @@ class RiskService:
                 explanation_note=note,
             )
 
-        api_score = 0.08
-        api_struct_score = 0.05
-        seq_score = 0.10
-        freq_score = 0.04
-        cross_disc = abs(browser_score - api_score)
-        integrity_score = round(
-            0.35 * browser_score + 0.25 * api_score + 0.20 * seq_score + 0.10 * api_struct_score + 0.10 * freq_score,
-            3
-        )
+        from backend.app.services.behavior_evidence_service import behavior_evidence_service
+        eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
 
-        decision_action = "ALLOW"
-        if integrity_score >= 0.70:
-            decision_action = "BLOCK"
-            reason = f"High cross-layer discordance: elevated bot probability ({browser_score:.3f}) with automated patterns."
-        elif integrity_score >= 0.35:
-            decision_action = "CHALLENGE"
-            reason = f"Moderate behavioral anomaly detected: elevated automated probability ({browser_score:.3f})."
-        else:
-            reason = f"Normal correlated behavioral dynamics: low bot probability ({browser_score:.3f})."
+        api_score = eval_data["multi_signal_scores"]["api_anomaly_score"]
+        api_struct_score = eval_data["multi_signal_scores"]["api_structure_score"]
+        seq_score = eval_data["multi_signal_scores"]["sequence_score"]
+        freq_score = eval_data["multi_signal_scores"]["frequency_score"]
+        cross_disc = eval_data["multi_signal_scores"]["cross_layer_discordance"]
+        integrity_score = eval_data["behavioral_integrity_score"]
+        decision_action = eval_data["decision"]
+        reason = eval_data["decision_reason"]
 
         return RiskResponse(
             session_id=session_id,
@@ -145,13 +137,21 @@ class RiskService:
                 )
             )
 
+        from backend.app.services.behavior_evidence_service import behavior_evidence_service
+        eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+
         return ExplanationResponse(
             session_id=session_id,
             behavioral_integrity_score=risk.behavioral_integrity_score,
             decision=risk.decision.action,
+            classification=eval_data.get("classification"),
             shap_contributions=shap_contributions,
             rule_triggers=rules,
             ml_inference=risk.ml_inference,
+            main_reasons=eval_data.get("main_reasons", []),
+            human_like_observations=eval_data.get("human_like_observations", []),
+            suspicious_observations=eval_data.get("suspicious_observations", []),
+            unavailable_signals_and_limitations=eval_data.get("unavailable_signals_and_limitations", []),
         )
 
     async def get_dashboard_stats(self) -> DashboardStatsResponse:

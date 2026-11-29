@@ -1,5 +1,5 @@
 import re
-from typing import Optional, Any, Dict, List
+from typing import Optional, Any, Dict, List, Literal
 from fastapi import APIRouter, Request, status, HTTPException, Depends, Query
 
 from backend.app.core.database import get_db
@@ -51,6 +51,11 @@ from backend.app.schemas.phase1_benchmark import (
     PHASE1_TRAINING_D_JUMP,
     BENCHMARK_DISCLAIMER,
     BENCHMARK_DISTRIBUTION_WARNING,
+)
+from backend.app.schemas.session_evidence import (
+    SessionFeaturesResponse,
+    SessionApiCallsResponse,
+    SessionReportResponse,
 )
 from backend.app.services.session_service import session_service
 from backend.app.services.risk_service import risk_service
@@ -167,6 +172,96 @@ async def select_model(payload: ModelSelectPayload):
         "active_model": active,
         "model_status": ml_inference_service.get_status(),
     }
+
+# ------------------------------------------------------------------------------
+# 3a. Session Behavioral Evidence, API Telemetry & Downloadable Reports
+# ------------------------------------------------------------------------------
+
+@router.get(
+    "/session/{session_id}/features",
+    response_model=SessionFeaturesResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Complete Session Behavioral Features Matrix",
+)
+async def get_session_features(session_id: str):
+    """
+    Returns all 76 calculated behavioral features for a session, categorized across
+    Mouse, Click, Keyboard, Scroll, Navigation, Visibility, and Cross-Session groups.
+    Differentiates active model inputs from auxiliary diagnostic signals,
+    and accurately marks unavailable features rather than coercing them to 0.0.
+    """
+    session = session_service.get_session(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Session '{session_id}' not found",
+        )
+    from backend.app.services.behavior_evidence_service import behavior_evidence_service
+    return behavior_evidence_service.get_session_features(session_id)
+
+
+@router.get(
+    "/session/{session_id}/api-calls",
+    response_model=SessionApiCallsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Per-Session API Call Telemetry & Burst Analysis",
+)
+async def get_session_api_calls(session_id: str):
+    """
+    Returns recorded API calls and burst/frequency analytics for BOTH human and bot sessions.
+    Never fabricates calls; preserves actual timestamps, endpoints, methods, and status codes.
+    """
+    session = session_service.get_session(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Session '{session_id}' not found",
+        )
+    from backend.app.services.behavior_evidence_service import behavior_evidence_service
+    return behavior_evidence_service.analyze_session_api_calls(session_id)
+
+
+@router.get(
+    "/session/{session_id}/report",
+    status_code=status.HTTP_200_OK,
+    summary="Downloadable Per-Session Audit Report",
+)
+async def get_session_report(
+    session_id: str,
+    format: Literal["json", "markdown", "text"] = Query("json", description="Report output format ('json' or 'markdown')"),
+):
+    """
+    Generates a separate downloadable audit report for each session.
+    Contains classification (HUMAN/BOT/UNCERTAIN), model confidence, all 76 features,
+    behavioral evidence, API records, burst analysis, and data limitations.
+    Available for both HUMAN and BOT sessions.
+    """
+    from fastapi.responses import Response, JSONResponse
+    session = session_service.get_session(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Session '{session_id}' not found",
+        )
+    from backend.app.services.behavior_evidence_service import behavior_evidence_service
+    report = behavior_evidence_service.generate_session_report(session_id)
+
+    if format in ("markdown", "text"):
+        md_text = behavior_evidence_service.format_session_report_markdown(report)
+        return Response(
+            content=md_text,
+            media_type="text/markdown; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="crosstrace-report-{session_id}.md"'
+            },
+        )
+
+    return JSONResponse(
+        content=report.model_dump(),
+        headers={
+            "Content-Disposition": f'attachment; filename="crosstrace-report-{session_id}.json"'
+        },
+    )
 
 # ------------------------------------------------------------------------------
 # 3b. Offline Benchmark Diagnostic Endpoints

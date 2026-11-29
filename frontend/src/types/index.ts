@@ -86,9 +86,14 @@ export interface ExplanationResponse {
   session_id: string;
   behavioral_integrity_score: number;
   decision: SecurityDecision;
+  classification?: 'HUMAN' | 'BOT' | 'UNCERTAIN';
   shap_contributions: ShapFeatureContribution[];
   rule_triggers: RuleTrigger[];
   ml_inference?: ModelInferenceDetail;
+  main_reasons?: string[];
+  human_like_observations?: string[];
+  suspicious_observations?: string[];
+  unavailable_signals_and_limitations?: string[];
 }
 
 export interface DashboardStats {
@@ -350,6 +355,101 @@ export interface Phase1BenchmarkResponse {
   diagnostics: Phase1BenchmarkDiagnostics;
   metadata: Phase1BenchmarkMetadata;
 }
+
+// ------------------------------------------------------------------------------
+// Multi-Signal Behavioral Evidence & Audit Report Types
+// ------------------------------------------------------------------------------
+
+export interface SessionApiCallRecord {
+  session_id: string;
+  request_id: number;
+  sequence_number: number;
+  endpoint: string;
+  http_method: string;
+  status_code: number;
+  response_time_ms: number;
+  request_size_bytes: number;
+  response_size_bytes: number;
+  param_keys: string[];
+  payload_keys: string[];
+  timestamp: string;
+  client_timestamp?: number | null;
+  server_timestamp?: number | null;
+}
+
+export interface SessionApiAnalysis {
+  total_calls: number;
+  call_rate_per_sec: number;
+  burst_count_250ms: number;
+  rapid_burst_count_100ms: number;
+  min_interval_ms?: number | null;
+  mean_interval_ms?: number | null;
+  unique_endpoints_count: number;
+  endpoint_frequencies: Record<string, number>;
+  status_code_distribution: Record<string, number>;
+  suspicious_patterns: string[];
+  human_like_patterns: string[];
+}
+
+export interface SessionApiCallsResponse {
+  session_id: string;
+  total_calls: number;
+  records: SessionApiCallRecord[];
+  analysis: SessionApiAnalysis;
+}
+
+export interface SessionFeatureItem {
+  key: string;
+  label: string;
+  category: string;
+  value: number | null;
+  is_available: boolean;
+  is_model_used: boolean;
+  description: string;
+  unit?: string | null;
+}
+
+export interface SessionFeaturesResponse {
+  session_id: string;
+  active_model: string;
+  total_features_count: number;
+  available_features_count: number;
+  features: SessionFeatureItem[];
+  features_by_category: Record<string, SessionFeatureItem[]>;
+}
+
+export interface SessionEvidenceSummary {
+  mouse_evidence: Record<string, any>;
+  click_evidence: Record<string, any>;
+  scroll_evidence: Record<string, any>;
+  keyboard_evidence: Record<string, any>;
+  navigation_evidence: Record<string, any>;
+}
+
+export interface SessionReportResponse {
+  report_metadata: {
+    report_id: string;
+    generated_at: string;
+    version: string;
+    scope: string;
+    privacy_notice: string;
+  };
+  session_id: string;
+  classification: 'HUMAN' | 'BOT' | 'UNCERTAIN';
+  decision: SecurityDecision;
+  decision_reason: string;
+  behavioral_integrity_score: number;
+  model_inference: Record<string, any>;
+  multi_signal_scores: Record<string, number>;
+  main_reasons: string[];
+  human_like_observations: string[];
+  suspicious_observations: string[];
+  unavailable_signals_and_limitations: string[];
+  evidence_summary: SessionEvidenceSummary;
+  api_calls: SessionApiCallsResponse;
+  features: SessionFeaturesResponse;
+}
+
 
 
 
