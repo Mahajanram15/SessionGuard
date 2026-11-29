@@ -5,9 +5,12 @@ Verifies:
 1. Standard SDK event sequence conversion into Phase1ParsedTelemetry.
 2. Coordinate and timestamp element-by-element alignment.
 3. Click and scroll event mapping and count consistency.
-4. Duplicate timestamps, negative intervals, and zero-distance movement handling.
-5. Malformed event handling under both strict and non-strict modes.
-6. Empty session handling and integration with extract_phase1_features.
+4. Input event order and negative timestamp intervals are preserved.
+5. Sorting cannot silently remove negative intervals in the normal adapter path.
+6. A malformed movement event cannot create a false transition between surrounding valid movements.
+7. Sequence break and segment isolation behavior under non-strict mode.
+8. Malformed event handling under both strict and non-strict modes.
+9. Empty session handling and integration with extract_phase1_features.
 """
 
 import unittest
@@ -96,6 +99,9 @@ class TestPhase1LiveAdapter(unittest.TestCase):
         self.assertEqual(telemetry.diagnostics["scroll_count"], 1)
         self.assertEqual(telemetry.diagnostics["other_event_count"], 1)  # key_meta
         self.assertEqual(telemetry.diagnostics["malformed_event_count"], 0)
+        self.assertFalse(telemetry.diagnostics["has_sequence_break"])
+        self.assertEqual(telemetry.diagnostics["total_movement_segments"], 1)
+        self.assertFalse(telemetry.diagnostics["sorting_applied"])
 
     def test_button_mapping_variations(self):
         click_events = [
@@ -124,6 +130,63 @@ class TestPhase1LiveAdapter(unittest.TestCase):
         self.assertEqual(telemetry.diagnostics["negative_dt_count"], 1)
         self.assertEqual(telemetry.diagnostics["zero_dist_count"], 1)
         self.assertTrue(telemetry.diagnostics["has_negative_interval"])
+        self.assertFalse(telemetry.diagnostics["sorting_applied"])
+
+    def test_input_order_and_negative_intervals_preserved_in_normal_path(self):
+        """
+        Verify that the normal Phase 1 live-adaptation path (default arguments)
+        strictly preserves arrival order, preserving negative delta-t intervals.
+        """
+        events = [
+            {"event_type": "mouse_move", "client_timestamp": 2000, "event_data": {"x": 10, "y": 10}},
+            {"event_type": "mouse_move", "client_timestamp": 1950, "event_data": {"x": 20, "y": 20}},  # dt = -50
+            {"event_type": "mouse_move", "client_timestamp": 2100, "event_data": {"x": 30, "y": 30}},  # dt = +150
+        ]
+
+        # Call via convenience function with default arguments
+        tel1 = adapt_live_events_to_phase1_telemetry(events, session_id="order_test_1")
+        self.assertEqual(tel1.timestamps, [2000, 1950, 2100])
+        self.assertEqual(tel1.coords, [(10, 10), (20, 20), (30, 30)])
+        self.assertEqual(tel1.diagnostics["negative_dt_count"], 1)
+        self.assertTrue(tel1.diagnostics["has_negative_interval"])
+        self.assertFalse(tel1.diagnostics["sorting_applied"])
+
+        # Call via Phase1LiveAdapter.adapt class wrapper with default arguments
+        tel2 = Phase1LiveAdapter.adapt(events, session_id="order_test_2")
+        self.assertEqual(tel2.timestamps, [2000, 1950, 2100])
+        self.assertEqual(tel2.diagnostics["negative_dt_count"], 1)
+        self.assertTrue(tel2.diagnostics["has_negative_interval"])
+        self.assertFalse(tel2.diagnostics["sorting_applied"])
+
+        # Verify negative delta-t is directly observable by the extractor diagnostics
+        rec = extract_phase1_features(tel1, d_jump=79.0)
+        self.assertEqual(rec.diagnostics["negative_dt_count"], 1)
+
+    def test_sorting_cannot_silently_remove_negative_intervals_in_normal_path(self):
+        """
+        Verify that sorting cannot happen silently:
+        - In the normal path, sorting is strictly disabled and negative intervals remain.
+        - Sorting only happens when sort_chronologically=True is explicitly passed,
+          and that explicit override is recorded in diagnostics.
+        """
+        events = [
+            {"event_type": "mouse_move", "client_timestamp": 3000, "event_data": {"x": 50, "y": 50}},
+            {"event_type": "mouse_move", "client_timestamp": 2500, "event_data": {"x": 60, "y": 60}},  # dt = -500
+        ]
+
+        # Normal path: NOT sorted
+        tel_normal = adapt_live_events_to_phase1_telemetry(events, session_id="normal_path")
+        self.assertEqual(tel_normal.timestamps, [3000, 2500])
+        self.assertEqual(tel_normal.diagnostics["negative_dt_count"], 1)
+        self.assertFalse(tel_normal.diagnostics["sorting_applied"])
+
+        # Explicit override: sorted, with explicit diagnostic flags
+        tel_sorted = adapt_live_events_to_phase1_telemetry(events, session_id="sorted_path", sort_chronologically=True)
+        self.assertEqual(tel_sorted.timestamps, [2500, 3000])
+        self.assertEqual(tel_sorted.coords, [(60, 60), (50, 50)])
+        self.assertEqual(tel_sorted.diagnostics["negative_dt_count"], 0)
+        self.assertTrue(tel_sorted.diagnostics["sorting_applied"])
+        self.assertTrue(tel_sorted.diagnostics["chronologically_sorted"])
 
     def test_chronological_sort_option(self):
         out_of_order = [
@@ -135,6 +198,77 @@ class TestPhase1LiveAdapter(unittest.TestCase):
         self.assertEqual(telemetry.timestamps, [1000, 1025, 1050])
         self.assertEqual(telemetry.coords, [(10, 10), (20, 20), (30, 30)])
         self.assertEqual(telemetry.diagnostics["negative_dt_count"], 0)
+        self.assertTrue(telemetry.diagnostics["sorting_applied"])
+
+    def test_malformed_event_does_not_bridge_surrounding_movements(self):
+        """
+        Verify that when strict=False, a malformed mouse_move does NOT create
+        a false transition bridging the surrounding valid movements.
+        """
+        events = [
+            # Region A: 3 valid moves near (10, 10)
+            {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
+            {"event_type": "mouse_move", "client_timestamp": 1016, "event_data": {"x": 15, "y": 15}},
+            {"event_type": "mouse_move", "client_timestamp": 1032, "event_data": {"x": 20, "y": 20}},
+            # Malformed movement event (missing x coordinate)
+            {"event_type": "mouse_move", "client_timestamp": 1048, "event_data": {"x": None, "y": 25}},
+            # Region B: 12 valid moves near (500, 500) with 5px steps (hypot(5, 5) = 7.071 px)
+        ]
+        for i in range(12):
+            events.append({
+                "event_type": "mouse_move",
+                "client_timestamp": 2000 + i * 16,
+                "event_data": {"x": 500 + i * 5, "y": 500 + i * 5},
+            })
+
+        # Adapt under non-strict mode
+        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="no_bridge_test", strict=False)
+
+        # Diagnostics must capture sequence break and segmentation
+        self.assertTrue(telemetry.diagnostics["has_sequence_break"])
+        self.assertEqual(telemetry.diagnostics["sequence_break_count"], 1)
+        self.assertEqual(telemetry.diagnostics["total_movement_segments"], 2)
+        self.assertEqual(telemetry.diagnostics["segment_lengths"], [3, 12])
+        self.assertEqual(telemetry.diagnostics["malformed_event_count"], 1)
+
+        # Region B is the longest contiguous segment (12 moves vs 3)
+        self.assertEqual(len(telemetry.coords), 12)
+        self.assertEqual(telemetry.coords[0], (500, 500))
+        self.assertEqual(telemetry.coords[-1], (555, 555))
+        self.assertEqual(telemetry.timestamps[0], 2000)
+        self.assertEqual(telemetry.timestamps[-1], 2000 + 11 * 16)
+
+        # Crucial check: the false transition (20, 20) -> (500, 500) does NOT exist!
+        for c in telemetry.coords:
+            self.assertGreaterEqual(c[0], 500)
+            self.assertGreaterEqual(c[1], 500)
+
+        # Verify through extractor: all 11 transitions are ~7.07 px, never ~678.8 px
+        rec = extract_phase1_features(telemetry, d_jump=79.0)
+        self.assertAlmostEqual(rec.features["step_dist_median"], 7.071, places=2)
+        self.assertEqual(rec.observation_counts["n_bounded_distances"], 11)
+        self.assertEqual(rec.diagnostics["extreme_jump_count"], 0)
+
+    def test_explicit_sequence_break_marker_event(self):
+        """
+        Verify that explicit sequence-break marker events are recognized and segment movements.
+        """
+        events = [
+            {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
+            {"event_type": "mouse_move", "client_timestamp": 1016, "event_data": {"x": 15, "y": 15}},
+            {"event_type": "sequence_break", "client_timestamp": 1050, "event_data": {}},
+            {"event_type": "mouse_move", "client_timestamp": 2000, "event_data": {"x": 200, "y": 200}},
+            {"event_type": "mouse_move", "client_timestamp": 2016, "event_data": {"x": 205, "y": 205}},
+            {"event_type": "mouse_move", "client_timestamp": 2032, "event_data": {"x": 210, "y": 210}},
+        ]
+
+        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="explicit_break_test")
+        self.assertTrue(telemetry.diagnostics["has_sequence_break"])
+        self.assertEqual(telemetry.diagnostics["total_movement_segments"], 2)
+        self.assertEqual(telemetry.diagnostics["segment_lengths"], [2, 3])
+        # Longest segment selected (Region 2, length 3)
+        self.assertEqual(len(telemetry.coords), 3)
+        self.assertEqual(telemetry.coords[0], (200, 200))
 
     def test_malformed_event_handling_strict_and_non_strict(self):
         bad_events = [

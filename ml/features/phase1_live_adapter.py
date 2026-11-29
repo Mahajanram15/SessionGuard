@@ -8,26 +8,37 @@ Phase 1 behavioral feature extractor (`ml/features/phase1_extractor.py`).
 Guarantees:
 1. Strict schema compliance: Emits a valid `Phase1ParsedTelemetry` instance with matched
    coordinate-timestamp series (`len(coords) == len(timestamps)`).
-2. Structural fidelity: Preserves original coordinates, timestamps, and intervals.
+2. Structural fidelity: Preserves original coordinates, timestamps, and arrival intervals.
    Never fabricates missing timestamps or coordinates.
-3. Explicit validation & diagnostics: Malformed events, non-numeric coordinates,
-   duplicate timestamps, and negative intervals are tracked in diagnostics or rejected
-   under strict mode.
-4. Backward compatibility: Zero modifications to `ml/features/phase1_parser.py`,
-   `ml/features/extractor.py`, or `browser-sdk/`.
-5. Empty session safety: Correctly handles sessions with zero events or zero movement events,
+3. Chronological sequence order: The canonical Phase 1 pipeline preserves raw event arrival order.
+   Arrival-order timestamp regressions (negative delta-t) and duplicate timestamps (zero delta-t)
+   remain observable in diagnostics and extractor metrics. Chronological sorting defaults to False
+   and is strictly an explicit, non-standard diagnostic override.
+4. Sequence break & non-bridging isolation: In non-strict mode, malformed, missing, or corrupt
+   movement events trigger explicit sequence breaks rather than silently skipping defect points.
+   The adapter segments movements into contiguous valid trajectories and extracts the longest
+   contiguous segment (or first if equal), guaranteeing that direction and speed calculations
+   cannot treat non-adjacent observations across malformed events as adjacent.
+5. Explicit validation & diagnostics: All anomalies (malformations, sequence breaks, duplicate dt,
+   negative dt, zero-distance steps) are recorded in diagnostics.
+6. Backward compatibility: Zero modifications to `ml/features/phase1_parser.py`,
+   `ml/features/phase1_extractor.py`, `ml/features/extractor.py`, or `browser-sdk/`.
+7. Empty session safety: Correctly handles sessions with zero events or zero movement events,
    yielding clean empty series that safely evaluate to NaNs under N_min gating.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+import logging
 import math
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from ml.features.phase1_parser import (
     ClickEvent,
     Phase1ParsedTelemetry,
     ScrollEvent,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class Phase1LiveAdapterError(ValueError):
@@ -60,6 +71,9 @@ BUTTON_MAP: Dict[Any, str] = {
     "right": "r",
 }
 
+# Explicit sequence-break marker event types
+SEQUENCE_BREAK_EVENT_TYPES = frozenset({"sequence_break", "break", "gap", "discontinuity"})
+
 
 def _get_field(obj: Any, key: str, default: Any = None) -> Any:
     """Helper to extract a field from either a dict or an object instance."""
@@ -73,6 +87,7 @@ def adapt_live_events_to_phase1_telemetry(
     session_id: str,
     sort_chronologically: bool = False,
     strict: bool = False,
+    segment_policy: str = "longest",
 ) -> Phase1ParsedTelemetry:
     """
     Converts a sequence of live Browser SDK BehaviorEvent payloads into
@@ -82,35 +97,52 @@ def adapt_live_events_to_phase1_telemetry(
         events: Sequence of live BehaviorEvent dicts or objects.
         session_id: Canonical session identifier string.
         sort_chronologically: If True, performs a stable sort of events by client_timestamp.
-                              If False (default), preserves exact sequence order.
-        strict: If True, raises Phase1MalformedEventError on corrupt/missing event fields.
-                If False (default), logs anomalies in diagnostics without crashing.
+                              If False (default), strictly preserves original event arrival order.
+                              NOTE: Chronological sorting must NOT be enabled in the standard Phase 1
+                              pipeline, as the frozen specification requires raw sequence fidelity so
+                              negative delta-t intervals (clock skews/regressions) remain observable.
+        strict: If True, raises Phase1MalformedEventError / Phase1MissingFieldError on corrupt/missing data.
+                If False (default), isolates sequence breaks around malformed events without crashing.
+        segment_policy: Strategy for resolving multiple contiguous movement segments when sequence breaks occur.
+                        Options: 'longest' (default, selects longest contiguous segment), 'first', 'last'.
 
     Returns:
         Phase1ParsedTelemetry instance containing aligned coords, timestamps, clicks, and scrolls.
 
     Raises:
+        Phase1LiveAdapterError: If session_id is empty or invalid.
         Phase1MalformedEventError: If strict=True and an event has malformed data.
         Phase1MissingFieldError: If strict=True and a required event attribute is missing.
     """
     if not session_id or not isinstance(session_id, str):
         raise Phase1LiveAdapterError(f"session_id must be a non-empty string, got {session_id!r}")
 
-    # Work with events
     event_list = list(events) if events else []
 
-    if sort_chronologically and event_list:
-        try:
-            event_list = sorted(
-                event_list,
-                key=lambda ev: int(_get_field(ev, "client_timestamp", 0) or 0)
-            )
-        except Exception as e:
-            if strict:
-                raise Phase1MalformedEventError(f"Failed to sort events chronologically: {e}")
+    # Explicit handling of chronological sorting override
+    if sort_chronologically:
+        logger.warning(
+            "sort_chronologically=True was explicitly requested for session %s. "
+            "The canonical Phase 1 specification requires raw arrival sequence order so negative "
+            "delta-t intervals remain observable. This override disables arrival sequence fidelity.",
+            session_id,
+        )
+        if event_list:
+            try:
+                event_list = sorted(
+                    event_list,
+                    key=lambda ev: int(_get_field(ev, "client_timestamp", 0) or 0)
+                )
+            except Exception as e:
+                if strict:
+                    raise Phase1MalformedEventError(f"Failed to sort events chronologically: {e}")
 
-    coords: List[Tuple[int, int]] = []
-    timestamps: List[int] = []
+    # Movement segmentation: collect contiguous valid movement runs
+    current_segment_coords: List[Tuple[int, int]] = []
+    current_segment_timestamps: List[int] = []
+    movement_segments: List[Tuple[List[Tuple[int, int]], List[int]]] = []
+    sequence_breaks: List[Dict[str, Any]] = []
+
     clicks: List[ClickEvent] = []
     scrolls: List[ScrollEvent] = []
 
@@ -120,6 +152,15 @@ def adapt_live_events_to_phase1_telemetry(
     mouse_click_count = 0
     scroll_count = 0
     other_event_count = 0
+
+    def _trigger_sequence_break(reason: str, at_index: int) -> None:
+        """Closes the current contiguous movement segment and records a sequence break."""
+        nonlocal current_segment_coords, current_segment_timestamps
+        if current_segment_coords:
+            movement_segments.append((current_segment_coords, current_segment_timestamps))
+            current_segment_coords = []
+            current_segment_timestamps = []
+        sequence_breaks.append({"index": at_index, "reason": reason})
 
     for idx, ev in enumerate(event_list):
         # 1. Validate top-level event structure
@@ -131,6 +172,13 @@ def adapt_live_events_to_phase1_telemetry(
             if strict:
                 raise Phase1MissingFieldError(msg)
             malformed_events.append({"index": idx, "reason": msg})
+            _trigger_sequence_break(msg, idx)
+            continue
+
+        # Check for explicit sequence-break marker event types
+        if event_type in SEQUENCE_BREAK_EVENT_TYPES:
+            _trigger_sequence_break(f"Explicit sequence-break event '{event_type}'", idx)
+            other_event_count += 1
             continue
 
         if raw_ts is None:
@@ -138,6 +186,8 @@ def adapt_live_events_to_phase1_telemetry(
             if strict:
                 raise Phase1MissingFieldError(msg)
             malformed_events.append({"index": idx, "reason": msg})
+            if event_type == "mouse_move":
+                _trigger_sequence_break(msg, idx)
             continue
 
         try:
@@ -150,6 +200,8 @@ def adapt_live_events_to_phase1_telemetry(
             if strict:
                 raise Phase1MalformedEventError(msg)
             malformed_events.append({"index": idx, "reason": msg})
+            if event_type == "mouse_move":
+                _trigger_sequence_break(msg, idx)
             continue
 
         event_data = _get_field(ev, "event_data")
@@ -158,6 +210,8 @@ def adapt_live_events_to_phase1_telemetry(
             if strict:
                 raise Phase1MalformedEventError(msg)
             malformed_events.append({"index": idx, "reason": msg})
+            if event_type == "mouse_move":
+                _trigger_sequence_break(msg, idx)
             continue
 
         # 2. Process based on event_type
@@ -170,6 +224,7 @@ def adapt_live_events_to_phase1_telemetry(
                 if strict:
                     raise Phase1MalformedEventError(msg)
                 malformed_events.append({"index": idx, "reason": msg})
+                _trigger_sequence_break(msg, idx)
                 continue
 
             try:
@@ -184,10 +239,11 @@ def adapt_live_events_to_phase1_telemetry(
                 if strict:
                     raise Phase1MalformedEventError(msg)
                 malformed_events.append({"index": idx, "reason": msg})
+                _trigger_sequence_break(msg, idx)
                 continue
 
-            coords.append((coord_x, coord_y))
-            timestamps.append(ts_int)
+            current_segment_coords.append((coord_x, coord_y))
+            current_segment_timestamps.append(ts_int)
             mouse_move_count += 1
 
         elif event_type == "mouse_click":
@@ -197,7 +253,6 @@ def adapt_live_events_to_phase1_telemetry(
             mouse_click_count += 1
 
         elif event_type == "scroll":
-            # Extract scroll magnitude if present (delta_y, delta_x, or scroll_y)
             delta_y = _get_field(event_data, "delta_y")
             delta_x = _get_field(event_data, "delta_x")
             scroll_mag: Optional[float] = None
@@ -230,7 +285,30 @@ def adapt_live_events_to_phase1_telemetry(
         else:
             other_event_count += 1
 
-    # 3. Compute telemetry transition diagnostics if movements exist
+    # Close any open trailing movement segment
+    if current_segment_coords:
+        movement_segments.append((current_segment_coords, current_segment_timestamps))
+        current_segment_coords = []
+        current_segment_timestamps = []
+
+    # 3. Resolve movement segment selection
+    # When sequence breaks occur, we do NOT bridge across defective observations.
+    # Instead, we select a single contiguous valid segment (by default, the longest)
+    # so direction, speed, and distance calculations only operate on genuine adjacent observations.
+    if not movement_segments:
+        coords: List[Tuple[int, int]] = []
+        timestamps: List[int] = []
+    elif len(movement_segments) == 1:
+        coords, timestamps = movement_segments[0]
+    else:
+        if segment_policy == "first":
+            coords, timestamps = movement_segments[0]
+        elif segment_policy == "last":
+            coords, timestamps = movement_segments[-1]
+        else:  # "longest" (default)
+            coords, timestamps = max(movement_segments, key=lambda s: len(s[0]))
+
+    # 4. Compute telemetry transition diagnostics on the selected movement sequence
     n_moves = len(coords)
     duplicate_dt_count = 0
     negative_dt_count = 0
@@ -258,11 +336,19 @@ def adapt_live_events_to_phase1_telemetry(
         "other_event_count": other_event_count,
         "malformed_event_count": len(malformed_events),
         "malformed_events": malformed_events,
+        "has_sequence_break": len(sequence_breaks) > 0,
+        "sequence_break_count": len(sequence_breaks),
+        "sequence_breaks": sequence_breaks,
+        "total_movement_segments": len(movement_segments),
+        "segment_lengths": [len(s[0]) for s in movement_segments],
+        "selected_segment_length": len(coords),
         "duplicate_dt_count": duplicate_dt_count,
         "negative_dt_count": negative_dt_count,
         "zero_dist_count": zero_dist_count,
         "has_negative_interval": negative_dt_count > 0,
         "wall_clock_span_ms": (timestamps[-1] - timestamps[0]) if n_moves > 1 else 0,
+        "chronologically_sorted": sort_chronologically,
+        "sorting_applied": sort_chronologically,
     }
 
     return Phase1ParsedTelemetry(
@@ -284,10 +370,16 @@ class Phase1LiveAdapter:
         session_id: str,
         sort_chronologically: bool = False,
         strict: bool = False,
+        segment_policy: str = "longest",
     ) -> Phase1ParsedTelemetry:
+        """
+        Converts live browser SDK BehaviorEvent telemetry into Phase1ParsedTelemetry.
+        Defaults strictly to sort_chronologically=False to preserve raw arrival order.
+        """
         return adapt_live_events_to_phase1_telemetry(
             events=events,
             session_id=session_id,
             sort_chronologically=sort_chronologically,
             strict=strict,
+            segment_policy=segment_policy,
         )
