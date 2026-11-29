@@ -209,6 +209,60 @@ class TestPhase1ExtractorMath(unittest.TestCase):
         # speed_p95 requires N_min = 100 -> must evaluate to NaN with 10 steps!
         self.assertTrue(math.isnan(rec.features["speed_p95"]))
 
+    def test_pause_threshold_exact_boundaries_249_250_251_ms(self):
+        """
+        Verifies exact pause threshold comparison: dt >= 250 ms as codified in Spec v2.1.
+        Tests intervals of exactly 249 ms, 250 ms, and 251 ms.
+        """
+        # Baseline: 9 intervals of 20 ms (10 coords)
+        base_coords = [(i * 10, 0) for i in range(11)]
+
+        # 1. Test 249 ms: 9 intervals of 20 ms + 1 interval of 249 ms (10 positive intervals total)
+        # 249 ms < 250 ms => 0 pauses
+        times_249 = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 429]  # 429 - 180 = 249 ms
+        t_249 = Phase1ParsedTelemetry("t_249", coords=base_coords, timestamps=times_249)
+        rec_249 = extract_phase1_features(t_249, d_jump=100.0)
+        self.assertEqual(rec_249.observation_counts["n_pos_intervals"], 10)
+        self.assertEqual(rec_249.features["pauses_250_per_1000_intervals"], 0.0)
+
+        # 2. Test 250 ms: 9 intervals of 20 ms + 1 interval of 250 ms (10 positive intervals total)
+        # 250 ms >= 250 ms => exactly 1 pause (1000 * 1 / 10 = 100.0)
+        times_250 = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 430]  # 430 - 180 = 250 ms
+        t_250 = Phase1ParsedTelemetry("t_250", coords=base_coords, timestamps=times_250)
+        rec_250 = extract_phase1_features(t_250, d_jump=100.0)
+        self.assertEqual(rec_250.observation_counts["n_pos_intervals"], 10)
+        self.assertEqual(rec_250.features["pauses_250_per_1000_intervals"], 100.0)
+
+        # 3. Test 251 ms: 9 intervals of 20 ms + 1 interval of 251 ms (10 positive intervals total)
+        # 251 ms >= 250 ms => exactly 1 pause (1000 * 1 / 10 = 100.0)
+        times_251 = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 431]  # 431 - 180 = 251 ms
+        t_251 = Phase1ParsedTelemetry("t_251", coords=base_coords, timestamps=times_251)
+        rec_251 = extract_phase1_features(t_251, d_jump=100.0)
+        self.assertEqual(rec_251.observation_counts["n_pos_intervals"], 10)
+        self.assertEqual(rec_251.features["pauses_250_per_1000_intervals"], 100.0)
+
+        # 4. Joint session with all three: 7 intervals of 20 ms + 249 ms + 250 ms + 251 ms (10 intervals total)
+        # Expected pauses: 2 (250 ms and 251 ms); 249 ms is excluded
+        # Normalized rate: 1000 * 2 / 10 = 200.0
+        coords_all3 = [(i * 10, 0) for i in range(11)]
+        times_all3 = [
+            0,
+            20,
+            40,
+            60,
+            80,
+            100,
+            120,
+            140,  # 7 intervals of 20 ms (at t=140)
+            140 + 249,  # dt = 249 ms (at t=389)
+            389 + 250,  # dt = 250 ms (at t=639)
+            639 + 251,  # dt = 251 ms (at t=890)
+        ]
+        t_all3 = Phase1ParsedTelemetry("t_all3", coords=coords_all3, timestamps=times_all3)
+        rec_all3 = extract_phase1_features(t_all3, d_jump=100.0)
+        self.assertEqual(rec_all3.observation_counts["n_pos_intervals"], 10)
+        self.assertEqual(rec_all3.features["pauses_250_per_1000_intervals"], 200.0)
+
 
 class TestPhase1ExtractorNMinThresholds(unittest.TestCase):
     """Verifies exact N_min boundary gates across all 11 features."""
