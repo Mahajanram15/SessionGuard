@@ -39,6 +39,12 @@ from backend.app.schemas.mock_domain import (
     CheckoutVerifyRequest,
     CheckoutVerifyResponse,
 )
+from backend.app.schemas.phase1_benchmark import (
+    Phase1BenchmarkResponse,
+    PHASE1_TRAINING_D_JUMP,
+    BENCHMARK_DISCLAIMER,
+    BENCHMARK_DISTRIBUTION_WARNING,
+)
 
 __all__ = [
     "SessionStartRequest",
@@ -70,4 +76,8 @@ __all__ = [
     "CartItemResponse",
     "CheckoutVerifyRequest",
     "CheckoutVerifyResponse",
+    "Phase1BenchmarkResponse",
+    "PHASE1_TRAINING_D_JUMP",
+    "BENCHMARK_DISCLAIMER",
+    "BENCHMARK_DISTRIBUTION_WARNING",
 ]

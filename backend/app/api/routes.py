@@ -46,6 +46,12 @@ from backend.app.schemas.elearning_domain import (
     EnrollmentRequest,
     EnrollmentResponse,
 )
+from backend.app.schemas.phase1_benchmark import (
+    Phase1BenchmarkResponse,
+    PHASE1_TRAINING_D_JUMP,
+    BENCHMARK_DISCLAIMER,
+    BENCHMARK_DISTRIBUTION_WARNING,
+)
 from backend.app.services.session_service import session_service
 from backend.app.services.risk_service import risk_service
 
@@ -161,6 +167,114 @@ async def select_model(payload: ModelSelectPayload):
         "active_model": active,
         "model_status": ml_inference_service.get_status(),
     }
+
+# ------------------------------------------------------------------------------
+# 3b. Offline Benchmark Diagnostic Endpoints
+# ------------------------------------------------------------------------------
+@router.get(
+    "/benchmark/phase1/{session_id}",
+    response_model=Phase1BenchmarkResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Phase 1 Live Telemetry Benchmark Diagnostic",
+)
+async def get_phase1_benchmark(session_id: str):
+    """
+    Offline Benchmark Diagnostic — Not for Production Security Gating.
+
+    Extracts the 11 frozen Phase 1 scale-free behavioral features from stored session
+    events using the Phase 1 live adapter and the documented training-derived D_jump threshold.
+
+    Mandatory Safety Directives:
+    1. Returns NO bot probability, classification, model score, or security decision.
+    2. Does NOT invoke production inference models (Experiment A/B) or risk_service.
+    3. Fails closed on sequence breaks or malformed movement events: returns rejection status
+       and diagnostics without extracting partial-session features.
+    4. Explicitly warns that live SDK telemetry has known distribution differences from the offline dataset.
+    """
+    # 1. Verify session existence in existing session registry
+    session = session_service.get_session(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Session '{session_id}' not found",
+        )
+
+    # 2. Retrieve session events from the existing event store
+    raw_events = session_service.get_session_events(session_id)
+
+    # 3. Process events through Phase 1 Live Adapter (strictly normal, non-sorting path)
+    try:
+        import math
+        import logging
+        from ml.features.phase1_live_adapter import Phase1LiveAdapter
+        from ml.features.phase1_extractor import extract_phase1_features
+
+        telemetry = Phase1LiveAdapter.adapt(
+            events=raw_events,
+            session_id=session_id,
+            sort_chronologically=False,
+            strict=False,
+        )
+
+        benchmark_metadata = {
+            "endpoint": f"/api/benchmark/phase1/{session_id}",
+            "benchmark_label": "Offline Benchmark Diagnostic — Not for Production Security Gating",
+            "d_jump_applied": PHASE1_TRAINING_D_JUMP,
+            "d_jump_source": "Phase 1 canonical 105-session training partition (P99.5)",
+            "evaluation_mode": "diagnostic_feature_extraction_only",
+            "production_inference_invoked": False,
+            "model_score_returned": False,
+            "security_decision_returned": False,
+            "distribution_warning": BENCHMARK_DISTRIBUTION_WARNING,
+        }
+
+        # 4. Respect adapter fail-closed status: rejected sessions return no feature vector
+        if not telemetry.diagnostics.get("is_suitable_for_extraction", True) or telemetry.diagnostics.get("has_sequence_break", False):
+            return Phase1BenchmarkResponse(
+                session_id=session_id,
+                benchmark_disclaimer=BENCHMARK_DISCLAIMER,
+                is_suitable_for_extraction=False,
+                status=telemetry.diagnostics.get("status", "REJECTED_SEQUENCE_BREAK"),
+                rejection_reason="Sequence break or malformed movement event detected; session failed closed to prevent biased partial-session features.",
+                features=None,
+                observation_counts=None,
+                diagnostics=telemetry.diagnostics,
+                metadata=benchmark_metadata,
+            )
+
+        # 5. Extract features using frozen D_jump for suitable sessions
+        rec = extract_phase1_features(
+            telemetry=telemetry,
+            d_jump=PHASE1_TRAINING_D_JUMP,
+        )
+
+        # Sanitize floats (NaN/inf -> None for RFC 8259 JSON compliance)
+        clean_features = {
+            k: (None if (v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v)))) else round(float(v), 6))
+            for k, v in rec.features.items()
+        }
+
+        return Phase1BenchmarkResponse(
+            session_id=session_id,
+            benchmark_disclaimer=BENCHMARK_DISCLAIMER,
+            is_suitable_for_extraction=True,
+            status=telemetry.diagnostics.get("status", "OK"),
+            rejection_reason=None,
+            features=clean_features,
+            observation_counts=rec.observation_counts,
+            diagnostics=telemetry.diagnostics,
+            metadata=benchmark_metadata,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception("Unexpected error in /api/benchmark/phase1/%s: %s", session_id, e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred while processing Phase 1 benchmark diagnostics.",
+        )
 
 # ------------------------------------------------------------------------------
 # 4. Security Dashboard Endpoints
