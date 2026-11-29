@@ -7,10 +7,13 @@ Verifies:
 3. Click and scroll event mapping and count consistency.
 4. Input event order and negative timestamp intervals are preserved.
 5. Sorting cannot silently remove negative intervals in the normal adapter path.
-6. A malformed movement event cannot create a false transition between surrounding valid movements.
-7. Sequence break and segment isolation behavior under non-strict mode.
-8. Malformed event handling under both strict and non-strict modes.
-9. Empty session handling and integration with extract_phase1_features.
+6. Fail-closed behavior on sequence breaks:
+   - Multiple valid segments are never silently reduced to the longest.
+   - A broken session cannot produce apparently valid partial-session features.
+   - An uninterrupted session still adapts and extracts all 11 features normally.
+   - Click and scroll counts cannot create misleading normalized features for a rejected movement sequence.
+7. Strict mode exception enforcement (Phase1MalformedEventError, Phase1MissingFieldError, Phase1SequenceBreakError).
+8. Empty session handling and integration with extract_phase1_features.
 """
 
 import unittest
@@ -22,6 +25,7 @@ from ml.features.phase1_live_adapter import (
     Phase1LiveAdapterError,
     Phase1MalformedEventError,
     Phase1MissingFieldError,
+    Phase1SequenceBreakError,
     adapt_live_events_to_phase1_telemetry,
 )
 from ml.features.phase1_extractor import extract_phase1_features, PHASE1_FEATURE_NAMES
@@ -94,6 +98,8 @@ class TestPhase1LiveAdapter(unittest.TestCase):
         self.assertEqual(telemetry.scrolls[0].magnitude, 50.0)
 
         # Verify diagnostics
+        self.assertEqual(telemetry.diagnostics["status"], "OK")
+        self.assertTrue(telemetry.diagnostics["is_suitable_for_extraction"])
         self.assertEqual(telemetry.diagnostics["mouse_move_count"], 4)
         self.assertEqual(telemetry.diagnostics["mouse_click_count"], 1)
         self.assertEqual(telemetry.diagnostics["scroll_count"], 1)
@@ -188,31 +194,20 @@ class TestPhase1LiveAdapter(unittest.TestCase):
         self.assertTrue(tel_sorted.diagnostics["sorting_applied"])
         self.assertTrue(tel_sorted.diagnostics["chronologically_sorted"])
 
-    def test_chronological_sort_option(self):
-        out_of_order = [
-            {"event_type": "mouse_move", "client_timestamp": 1050, "event_data": {"x": 30, "y": 30}},
-            {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
-            {"event_type": "mouse_move", "client_timestamp": 1025, "event_data": {"x": 20, "y": 20}},
-        ]
-        telemetry = adapt_live_events_to_phase1_telemetry(out_of_order, session_id="sort_test", sort_chronologically=True)
-        self.assertEqual(telemetry.timestamps, [1000, 1025, 1050])
-        self.assertEqual(telemetry.coords, [(10, 10), (20, 20), (30, 30)])
-        self.assertEqual(telemetry.diagnostics["negative_dt_count"], 0)
-        self.assertTrue(telemetry.diagnostics["sorting_applied"])
-
-    def test_malformed_event_does_not_bridge_surrounding_movements(self):
+    def test_multiple_valid_segments_never_reduced_to_longest(self):
         """
-        Verify that when strict=False, a malformed mouse_move does NOT create
-        a false transition bridging the surrounding valid movements.
+        Requirement 5.1: Multiple valid segments are NEVER silently reduced to the longest.
+        Instead, the session is marked unsuitable for extraction (fail-closed) and
+        all valid segments are preserved in diagnostics for audit/inspection.
         """
         events = [
-            # Region A: 3 valid moves near (10, 10)
+            # Segment A: 3 valid moves near (10, 10)
             {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
             {"event_type": "mouse_move", "client_timestamp": 1016, "event_data": {"x": 15, "y": 15}},
             {"event_type": "mouse_move", "client_timestamp": 1032, "event_data": {"x": 20, "y": 20}},
             # Malformed movement event (missing x coordinate)
             {"event_type": "mouse_move", "client_timestamp": 1048, "event_data": {"x": None, "y": 25}},
-            # Region B: 12 valid moves near (500, 500) with 5px steps (hypot(5, 5) = 7.071 px)
+            # Segment B: 12 valid moves near (500, 500)
         ]
         for i in range(12):
             events.append({
@@ -221,54 +216,148 @@ class TestPhase1LiveAdapter(unittest.TestCase):
                 "event_data": {"x": 500 + i * 5, "y": 500 + i * 5},
             })
 
-        # Adapt under non-strict mode
-        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="no_bridge_test", strict=False)
+        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="no_longest_reduction", strict=False)
 
-        # Diagnostics must capture sequence break and segmentation
+        # Must NOT silently select the 12 moves of Segment B
+        self.assertEqual(len(telemetry.coords), 0)
+        self.assertEqual(len(telemetry.timestamps), 0)
+        self.assertEqual(telemetry.n_moves, 0)
+
+        # Must mark the session as unsuitable for extraction and record sequence break
+        self.assertFalse(telemetry.diagnostics["is_suitable_for_extraction"])
+        self.assertEqual(telemetry.diagnostics["status"], "REJECTED_SEQUENCE_BREAK")
         self.assertTrue(telemetry.diagnostics["has_sequence_break"])
         self.assertEqual(telemetry.diagnostics["sequence_break_count"], 1)
         self.assertEqual(telemetry.diagnostics["total_movement_segments"], 2)
         self.assertEqual(telemetry.diagnostics["segment_lengths"], [3, 12])
-        self.assertEqual(telemetry.diagnostics["malformed_event_count"], 1)
 
-        # Region B is the longest contiguous segment (12 moves vs 3)
-        self.assertEqual(len(telemetry.coords), 12)
-        self.assertEqual(telemetry.coords[0], (500, 500))
-        self.assertEqual(telemetry.coords[-1], (555, 555))
-        self.assertEqual(telemetry.timestamps[0], 2000)
-        self.assertEqual(telemetry.timestamps[-1], 2000 + 11 * 16)
+        # Both valid segments must be preserved in diagnostics for inspection
+        valid_segs = telemetry.diagnostics["valid_segments"]
+        self.assertEqual(len(valid_segs), 2)
+        self.assertEqual(valid_segs[0]["length"], 3)
+        self.assertEqual(valid_segs[1]["length"], 12)
+        self.assertEqual(valid_segs[0]["coords"][0], (10, 10))
+        self.assertEqual(valid_segs[1]["coords"][0], (500, 500))
 
-        # Crucial check: the false transition (20, 20) -> (500, 500) does NOT exist!
-        for c in telemetry.coords:
-            self.assertGreaterEqual(c[0], 500)
-            self.assertGreaterEqual(c[1], 500)
-
-        # Verify through extractor: all 11 transitions are ~7.07 px, never ~678.8 px
-        rec = extract_phase1_features(telemetry, d_jump=79.0)
-        self.assertAlmostEqual(rec.features["step_dist_median"], 7.071, places=2)
-        self.assertEqual(rec.observation_counts["n_bounded_distances"], 11)
-        self.assertEqual(rec.diagnostics["extreme_jump_count"], 0)
-
-    def test_explicit_sequence_break_marker_event(self):
+    def test_broken_session_cannot_produce_valid_partial_session_features(self):
         """
-        Verify that explicit sequence-break marker events are recognized and segment movements.
+        Requirement 5.2: A broken session cannot produce apparently valid partial-session features.
+        All 11 features must evaluate strictly to NaN.
         """
         events = [
             {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
             {"event_type": "mouse_move", "client_timestamp": 1016, "event_data": {"x": 15, "y": 15}},
-            {"event_type": "sequence_break", "client_timestamp": 1050, "event_data": {}},
-            {"event_type": "mouse_move", "client_timestamp": 2000, "event_data": {"x": 200, "y": 200}},
-            {"event_type": "mouse_move", "client_timestamp": 2016, "event_data": {"x": 205, "y": 205}},
-            {"event_type": "mouse_move", "client_timestamp": 2032, "event_data": {"x": 210, "y": 210}},
+            {"event_type": "mouse_move", "client_timestamp": 1032, "event_data": {"x": None, "y": 20}},  # broken!
+        ]
+        for i in range(15):
+            events.append({
+                "event_type": "mouse_move",
+                "client_timestamp": 2000 + i * 16,
+                "event_data": {"x": 100 + i * 5, "y": 100 + i * 5},
+            })
+
+        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="broken_session_test", strict=False)
+        self.assertEqual(telemetry.n_moves, 0)
+        self.assertFalse(telemetry.diagnostics["is_suitable_for_extraction"])
+
+        # Extract features: every single feature must be NaN
+        rec = extract_phase1_features(telemetry, d_jump=79.0)
+        self.assertEqual(rec.session_id, "broken_session_test")
+        for fname in PHASE1_FEATURE_NAMES:
+            self.assertTrue(
+                np.isnan(rec.features[fname]),
+                f"Feature {fname} should be NaN for broken session, got {rec.features[fname]}"
+            )
+
+    def test_uninterrupted_session_extracts_normally(self):
+        """
+        Requirement 5.3: An uninterrupted session still adapts and extracts all 11 features normally.
+        """
+        events = []
+        for i in range(15):
+            events.append({
+                "event_type": "mouse_move",
+                "client_timestamp": 1000 + i * 33,
+                "event_data": {"x": 100 + i * 5, "y": 200 + (i % 3) * 4},
+            })
+        events.append({
+            "event_type": "mouse_click",
+            "client_timestamp": 1200,
+            "event_data": {"button": 0},
+        })
+        events.append({
+            "event_type": "scroll",
+            "client_timestamp": 1300,
+            "event_data": {"delta_y": 100},
+        })
+
+        telemetry = Phase1LiveAdapter.adapt(events, session_id="uninterrupted_session")
+        self.assertEqual(telemetry.n_moves, 15)
+        self.assertEqual(telemetry.n_clicks, 1)
+        self.assertEqual(telemetry.n_scrolls, 1)
+        self.assertTrue(telemetry.diagnostics["is_suitable_for_extraction"])
+        self.assertEqual(telemetry.diagnostics["status"], "OK")
+        self.assertFalse(telemetry.diagnostics["has_sequence_break"])
+
+        # Extract Phase 1 features
+        rec = extract_phase1_features(telemetry, d_jump=79.006329)
+        self.assertAlmostEqual(rec.features["clicks_per_1000_moves"], 1000.0 / 15.0, places=3)
+        self.assertAlmostEqual(rec.features["scrolls_per_1000_moves"], 1000.0 / 15.0, places=3)
+        self.assertFalse(np.isnan(rec.features["step_dist_median"]))
+        self.assertGreater(rec.features["step_dist_median"], 0.0)
+
+    def test_clicks_and_scrolls_cannot_create_misleading_normalized_features_on_rejected_session(self):
+        """
+        Requirement 5.4: Click and scroll counts cannot create misleading normalized features
+        for a rejected movement sequence.
+        """
+        events = [
+            {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
+            {"event_type": "mouse_move", "client_timestamp": 1016, "event_data": {"x": None, "y": 15}},  # broken!
+            {"event_type": "mouse_move", "client_timestamp": 1032, "event_data": {"x": 20, "y": 20}},
+            {"event_type": "mouse_click", "client_timestamp": 1050, "event_data": {"button": 0}},
+            {"event_type": "mouse_click", "client_timestamp": 1060, "event_data": {"button": 1}},
+            {"event_type": "scroll", "client_timestamp": 1070, "event_data": {"delta_y": 50}},
         ]
 
-        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="explicit_break_test")
+        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="misleading_prevention", strict=False)
+
+        # Clicks and scrolls are preserved in telemetry records
+        self.assertEqual(telemetry.n_clicks, 2)
+        self.assertEqual(telemetry.n_scrolls, 1)
+
+        # But movements are rejected (n_moves == 0)
+        self.assertEqual(telemetry.n_moves, 0)
+        self.assertFalse(telemetry.diagnostics["is_suitable_for_extraction"])
+
+        # When evaluated by the extractor, normalized rates must NOT be 1000 * 2 / 1 = 2000!
+        # Because n_moves == 0 < N_min (1), both must evaluate strictly to NaN.
+        rec = extract_phase1_features(telemetry, d_jump=79.0)
+        self.assertTrue(np.isnan(rec.features["clicks_per_1000_moves"]))
+        self.assertTrue(np.isnan(rec.features["scrolls_per_1000_moves"]))
+
+    def test_explicit_sequence_break_marker_event(self):
+        """
+        Verify that explicit sequence-break marker events are recognized,
+        causing fail-closed rejection in non-strict mode and Phase1SequenceBreakError in strict mode.
+        """
+        events = [
+            {"event_type": "mouse_move", "client_timestamp": 1000, "event_data": {"x": 10, "y": 10}},
+            {"event_type": "sequence_break", "client_timestamp": 1050, "event_data": {}},
+            {"event_type": "mouse_move", "client_timestamp": 2000, "event_data": {"x": 200, "y": 200}},
+        ]
+
+        # Non-strict mode: fail-closed rejection, segments preserved in diagnostics
+        telemetry = adapt_live_events_to_phase1_telemetry(events, session_id="explicit_break_test", strict=False)
         self.assertTrue(telemetry.diagnostics["has_sequence_break"])
+        self.assertEqual(telemetry.diagnostics["status"], "REJECTED_SEQUENCE_BREAK")
+        self.assertFalse(telemetry.diagnostics["is_suitable_for_extraction"])
+        self.assertEqual(len(telemetry.coords), 0)
         self.assertEqual(telemetry.diagnostics["total_movement_segments"], 2)
-        self.assertEqual(telemetry.diagnostics["segment_lengths"], [2, 3])
-        # Longest segment selected (Region 2, length 3)
-        self.assertEqual(len(telemetry.coords), 3)
-        self.assertEqual(telemetry.coords[0], (200, 200))
+
+        # Strict mode: raises Phase1SequenceBreakError
+        with self.assertRaises(Phase1SequenceBreakError):
+            adapt_live_events_to_phase1_telemetry(events, session_id="explicit_break_strict", strict=True)
 
     def test_malformed_event_handling_strict_and_non_strict(self):
         bad_events = [
@@ -282,12 +371,15 @@ class TestPhase1LiveAdapter(unittest.TestCase):
             {"event_type": "mouse_move", "client_timestamp": 1030, "event_data": {"x": 15, "y": 20}},
         ]
 
-        # Non-strict mode: skips bad events, records them in diagnostics
+        # Non-strict mode: fails closed due to malformations, records segments and breaks in diagnostics
         telemetry = adapt_live_events_to_phase1_telemetry(bad_events, session_id="err_test", strict=False)
-        self.assertEqual(len(telemetry.coords), 1)
-        self.assertEqual(telemetry.coords[0], (15, 20))
+        self.assertEqual(len(telemetry.coords), 0)
+        self.assertFalse(telemetry.diagnostics["is_suitable_for_extraction"])
+        self.assertEqual(telemetry.diagnostics["status"], "REJECTED_SEQUENCE_BREAK")
         self.assertEqual(telemetry.diagnostics["malformed_event_count"], 3)
         self.assertEqual(len(telemetry.diagnostics["malformed_events"]), 3)
+        self.assertEqual(len(telemetry.diagnostics["valid_segments"]), 1)
+        self.assertEqual(telemetry.diagnostics["valid_segments"][0]["coords"], [(15, 20)])
 
         # Strict mode: raises exception on the first malformed event
         with self.assertRaises(Phase1MalformedEventError):
@@ -311,6 +403,8 @@ class TestPhase1LiveAdapter(unittest.TestCase):
         self.assertEqual(telemetry.n_moves, 0)
         self.assertEqual(telemetry.n_clicks, 0)
         self.assertEqual(telemetry.n_scrolls, 0)
+        self.assertTrue(telemetry.diagnostics["is_suitable_for_extraction"])
+        self.assertEqual(telemetry.diagnostics["status"], "EMPTY_MOVEMENTS")
 
         # Feeding empty telemetry to extract_phase1_features must return all NaNs
         rec = extract_phase1_features(telemetry, d_jump=79.006329)
@@ -319,41 +413,8 @@ class TestPhase1LiveAdapter(unittest.TestCase):
             self.assertTrue(np.isnan(rec.features[fname]))
 
     def test_end_to_end_extraction_from_adapted_telemetry(self):
-        # Generate 15 simulated live SDK mouse moves at ~33ms intervals
-        events = []
-        for i in range(15):
-            events.append({
-                "event_type": "mouse_move",
-                "client_timestamp": 1000 + i * 33,
-                "event_data": {"x": 100 + i * 5, "y": 200 + (i % 3) * 4},
-            })
-        events.append({
-            "event_type": "mouse_click",
-            "client_timestamp": 1200,
-            "event_data": {"button": 0},
-        })
-        events.append({
-            "event_type": "scroll",
-            "client_timestamp": 1300,
-            "event_data": {"delta_y": 100},
-        })
-
-        telemetry = Phase1LiveAdapter.adapt(events, session_id="e2e_live_session")
-        self.assertEqual(telemetry.n_moves, 15)
-        self.assertEqual(telemetry.n_clicks, 1)
-        self.assertEqual(telemetry.n_scrolls, 1)
-
-        # Extract Phase 1 features
-        rec = extract_phase1_features(telemetry, d_jump=79.006329)
-        self.assertEqual(rec.session_id, "e2e_live_session")
-
-        # Clicks per 1000 moves: 1 / 15 * 1000 = 66.6667
-        self.assertAlmostEqual(rec.features["clicks_per_1000_moves"], 1000.0 / 15.0, places=3)
-        # Scrolls per 1000 moves: 1 / 15 * 1000 = 66.6667
-        self.assertAlmostEqual(rec.features["scrolls_per_1000_moves"], 1000.0 / 15.0, places=3)
-        # Bounded step distance median should be a valid positive number
-        self.assertFalse(np.isnan(rec.features["step_dist_median"]))
-        self.assertGreater(rec.features["step_dist_median"], 0.0)
+        """Backward-compatible alias verifying uninterrupted session end-to-end extraction."""
+        self.test_uninterrupted_session_extracts_normally()
 
 
 if __name__ == "__main__":

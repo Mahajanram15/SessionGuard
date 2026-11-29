@@ -14,11 +14,13 @@ Guarantees:
    Arrival-order timestamp regressions (negative delta-t) and duplicate timestamps (zero delta-t)
    remain observable in diagnostics and extractor metrics. Chronological sorting defaults to False
    and is strictly an explicit, non-standard diagnostic override.
-4. Sequence break & non-bridging isolation: In non-strict mode, malformed, missing, or corrupt
-   movement events trigger explicit sequence breaks rather than silently skipping defect points.
-   The adapter segments movements into contiguous valid trajectories and extracts the longest
-   contiguous segment (or first if equal), guaranteeing that direction and speed calculations
-   cannot treat non-adjacent observations across malformed events as adjacent.
+4. Fail-closed sequence break handling: When a malformed movement event or explicit sequence break
+   occurs, the adapter does NOT select the longest segment, concatenate disjoint segments, or
+   bridge across breaks. Returning a partial movement sequence would bias kinematic features and
+   distort click/scroll rate normalization denominators. Instead, the adapter preserves all valid
+   segments in diagnostics for inspection and marks the session as unsuitable for feature extraction
+   (fail-closed: empty movement series, `is_suitable_for_extraction=False`), ensuring broken sessions
+   cannot produce misleading partial-session features.
 5. Explicit validation & diagnostics: All anomalies (malformations, sequence breaks, duplicate dt,
    negative dt, zero-distance steps) are recorded in diagnostics.
 6. Backward compatibility: Zero modifications to `ml/features/phase1_parser.py`,
@@ -56,6 +58,11 @@ class Phase1MissingFieldError(Phase1LiveAdapterError):
     pass
 
 
+class Phase1SequenceBreakError(Phase1LiveAdapterError):
+    """Raised when an event stream contains a sequence break or movement discontinuity under strict mode."""
+    pass
+
+
 BUTTON_MAP: Dict[Any, str] = {
     0: "l",
     1: "m",
@@ -87,7 +94,6 @@ def adapt_live_events_to_phase1_telemetry(
     session_id: str,
     sort_chronologically: bool = False,
     strict: bool = False,
-    segment_policy: str = "longest",
 ) -> Phase1ParsedTelemetry:
     """
     Converts a sequence of live Browser SDK BehaviorEvent payloads into
@@ -101,10 +107,11 @@ def adapt_live_events_to_phase1_telemetry(
                               NOTE: Chronological sorting must NOT be enabled in the standard Phase 1
                               pipeline, as the frozen specification requires raw sequence fidelity so
                               negative delta-t intervals (clock skews/regressions) remain observable.
-        strict: If True, raises Phase1MalformedEventError / Phase1MissingFieldError on corrupt/missing data.
-                If False (default), isolates sequence breaks around malformed events without crashing.
-        segment_policy: Strategy for resolving multiple contiguous movement segments when sequence breaks occur.
-                        Options: 'longest' (default, selects longest contiguous segment), 'first', 'last'.
+        strict: If True, raises Phase1MalformedEventError / Phase1MissingFieldError / Phase1SequenceBreakError
+                on corrupt data or sequence breaks.
+                If False (default), fails closed on sequence breaks: preserves valid segments in diagnostics
+                for inspection, but returns an empty movement series and marks the session unsuitable
+                for feature extraction, preventing biased partial-session features.
 
     Returns:
         Phase1ParsedTelemetry instance containing aligned coords, timestamps, clicks, and scrolls.
@@ -113,6 +120,7 @@ def adapt_live_events_to_phase1_telemetry(
         Phase1LiveAdapterError: If session_id is empty or invalid.
         Phase1MalformedEventError: If strict=True and an event has malformed data.
         Phase1MissingFieldError: If strict=True and a required event attribute is missing.
+        Phase1SequenceBreakError: If strict=True and an explicit sequence break occurs.
     """
     if not session_id or not isinstance(session_id, str):
         raise Phase1LiveAdapterError(f"session_id must be a non-empty string, got {session_id!r}")
@@ -177,6 +185,8 @@ def adapt_live_events_to_phase1_telemetry(
 
         # Check for explicit sequence-break marker event types
         if event_type in SEQUENCE_BREAK_EVENT_TYPES:
+            if strict:
+                raise Phase1SequenceBreakError(f"Explicit sequence-break event '{event_type}' at index {idx}")
             _trigger_sequence_break(f"Explicit sequence-break event '{event_type}'", idx)
             other_event_count += 1
             continue
@@ -291,24 +301,31 @@ def adapt_live_events_to_phase1_telemetry(
         current_segment_coords = []
         current_segment_timestamps = []
 
-    # 3. Resolve movement segment selection
-    # When sequence breaks occur, we do NOT bridge across defective observations.
-    # Instead, we select a single contiguous valid segment (by default, the longest)
-    # so direction, speed, and distance calculations only operate on genuine adjacent observations.
-    if not movement_segments:
+    # 3. Fail-closed resolution:
+    # A session must represent a complete, uninterrupted observation stream.
+    # If a sequence break or malformed movement occurs:
+    # - Do NOT select the longest segment (biases features and creates inconsistent denominators).
+    # - Do NOT concatenate segments or bridge across breaks.
+    # - Preserve all valid segments in diagnostics for audit/inspection.
+    # - Return empty coords/timestamps and mark unsuitable for feature extraction (fail-closed).
+    has_sequence_break = (len(sequence_breaks) > 0) or (len(movement_segments) > 1)
+
+    if has_sequence_break:
         coords: List[Tuple[int, int]] = []
         timestamps: List[int] = []
+        is_suitable = False
+        status = "REJECTED_SEQUENCE_BREAK"
     elif len(movement_segments) == 1:
         coords, timestamps = movement_segments[0]
+        is_suitable = True
+        status = "OK"
     else:
-        if segment_policy == "first":
-            coords, timestamps = movement_segments[0]
-        elif segment_policy == "last":
-            coords, timestamps = movement_segments[-1]
-        else:  # "longest" (default)
-            coords, timestamps = max(movement_segments, key=lambda s: len(s[0]))
+        coords = []
+        timestamps = []
+        is_suitable = True
+        status = "EMPTY_MOVEMENTS"
 
-    # 4. Compute telemetry transition diagnostics on the selected movement sequence
+    # 4. Compute telemetry transition diagnostics on the adapted movement sequence
     n_moves = len(coords)
     duplicate_dt_count = 0
     negative_dt_count = 0
@@ -327,8 +344,15 @@ def adapt_live_events_to_phase1_telemetry(
             if dx == 0 and dy == 0:
                 zero_dist_count += 1
 
+    valid_segments_payload = [
+        {"coords": seg[0], "timestamps": seg[1], "length": len(seg[0])}
+        for seg in movement_segments
+    ]
+
     diagnostics: Dict[str, Any] = {
         "source": "live_browser_sdk_adapter",
+        "status": status,
+        "is_suitable_for_extraction": is_suitable,
         "total_events_received": len(event_list),
         "mouse_move_count": mouse_move_count,
         "mouse_click_count": mouse_click_count,
@@ -336,11 +360,12 @@ def adapt_live_events_to_phase1_telemetry(
         "other_event_count": other_event_count,
         "malformed_event_count": len(malformed_events),
         "malformed_events": malformed_events,
-        "has_sequence_break": len(sequence_breaks) > 0,
+        "has_sequence_break": has_sequence_break,
         "sequence_break_count": len(sequence_breaks),
         "sequence_breaks": sequence_breaks,
         "total_movement_segments": len(movement_segments),
         "segment_lengths": [len(s[0]) for s in movement_segments],
+        "valid_segments": valid_segments_payload,
         "selected_segment_length": len(coords),
         "duplicate_dt_count": duplicate_dt_count,
         "negative_dt_count": negative_dt_count,
@@ -370,7 +395,6 @@ class Phase1LiveAdapter:
         session_id: str,
         sort_chronologically: bool = False,
         strict: bool = False,
-        segment_policy: str = "longest",
     ) -> Phase1ParsedTelemetry:
         """
         Converts live browser SDK BehaviorEvent telemetry into Phase1ParsedTelemetry.
@@ -381,5 +405,4 @@ class Phase1LiveAdapter:
             session_id=session_id,
             sort_chronologically=sort_chronologically,
             strict=strict,
-            segment_policy=segment_policy,
         )
