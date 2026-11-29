@@ -17,6 +17,7 @@ import {
   CourseDetailResponse,
   CourseSearchResponse,
   EnrollmentResponse,
+  Phase1BenchmarkResponse,
 } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
@@ -53,6 +54,17 @@ export const apiClient = {
   async getModelStatus(): Promise<ModelStatusResponse> {
     const res = await fetch(`${API_BASE}/model/status`);
     if (!res.ok) throw new Error('Failed to fetch model status');
+    return res.json();
+  },
+
+  async getPhase1Benchmark(sessionId: string): Promise<Phase1BenchmarkResponse> {
+    const res = await fetch(`${API_BASE}/benchmark/phase1/${encodeURIComponent(sessionId)}`);
+    if (!res.ok) {
+      if (res.status === 404) {
+        throw new Error(`Session ${sessionId} not found`);
+      }
+      throw new Error(`Failed to fetch Phase 1 benchmark for session ${sessionId}`);
+    }
     return res.json();
   },
 };

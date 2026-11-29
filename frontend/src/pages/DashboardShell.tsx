@@ -20,8 +20,10 @@ import {
   RiskResponse,
   ExplanationResponse,
   ModelStatusResponse,
+  Phase1BenchmarkResponse,
 } from '../types';
 import { apiClient } from '../services/api';
+import { Phase1BenchmarkPanel } from '../components/Phase1BenchmarkPanel';
 
 interface DashboardShellProps {
   stats: DashboardStats | null;
@@ -41,6 +43,28 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [inspectError, setInspectError] = useState<string | null>(null);
   const [riskData, setRiskData] = useState<RiskResponse | null>(null);
   const [explanationData, setExplanationData] = useState<ExplanationResponse | null>(null);
+
+  // Phase 1 live telemetry benchmark diagnostic state
+  const [benchmarkData, setBenchmarkData] = useState<Phase1BenchmarkResponse | null>(null);
+  const [benchmarkLoading, setBenchmarkLoading] = useState<boolean>(false);
+  const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
+
+  const fetchBenchmark = useCallback(async (sessionId: string) => {
+    const sId = sessionId.trim();
+    if (!sId) return;
+    setBenchmarkLoading(true);
+    setBenchmarkError(null);
+    try {
+      const data = await apiClient.getPhase1Benchmark(sId);
+      setBenchmarkData(data);
+    } catch (err: any) {
+      console.error('Phase 1 benchmark fetch failed:', err);
+      setBenchmarkError(err?.message || 'Failed to retrieve Phase 1 benchmark diagnostics.');
+      setBenchmarkData(null);
+    } finally {
+      setBenchmarkLoading(false);
+    }
+  }, []);
 
   // Globally active model status armed for upcoming inferences
   const [modelStatus, setModelStatus] = useState<ModelStatusResponse | null>(null);
@@ -81,6 +105,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
     setInspectLoading(true);
     setInspectError(null);
+
+    // Concurrently fetch offline Phase 1 benchmark diagnostics (isolated from production ML inference)
+    fetchBenchmark(sId);
 
     try {
       const [riskRes, explRes] = await Promise.all([
@@ -617,6 +644,17 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           );
         })()}
       </div>
+
+      {/* Dedicated Diagnostic View: Phase 1 Live Telemetry Benchmark */}
+      {inspectSessionId && (
+        <Phase1BenchmarkPanel
+          sessionId={inspectSessionId}
+          data={benchmarkData}
+          loading={benchmarkLoading}
+          error={benchmarkError}
+          onRefresh={() => inspectSessionId && fetchBenchmark(inspectSessionId)}
+        />
+      )}
 
       {/* Subsystem & Foundation Status */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

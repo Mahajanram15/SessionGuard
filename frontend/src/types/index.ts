@@ -291,5 +291,66 @@ export interface CourseProgressRecord {
 
 export type LearnerProgressState = Record<string, CourseProgressRecord>;
 
+// ------------------------------------------------------------------------------
+// Phase 1 Live Telemetry Benchmark Diagnostic Types
+// ------------------------------------------------------------------------------
+
+export interface Phase1BenchmarkObservationCounts {
+  n_moves?: number;
+  n_transitions?: number;
+  n_pos_intervals?: number;
+  n_angle_transitions?: number;
+  n_clicks?: number;
+  n_scrolls?: number;
+  [key: string]: number | undefined;
+}
+
+export interface Phase1BenchmarkDiagnostics {
+  n_raw_events?: number;
+  n_moves_received?: number;
+  n_duplicate_timestamps?: number;
+  n_negative_dt?: number;
+  n_zero_distance_moves?: number;
+  n_missing_coords?: number;
+  n_malformed_moves?: number;
+  n_sequence_breaks?: number;
+  has_sequence_break?: boolean;
+  segments_count?: number;
+  valid_segments_lengths?: number[];
+  longest_segment_length?: number;
+  total_valid_movement_events?: number;
+  wall_clock_span_ms?: number;
+  is_suitable_for_extraction?: boolean;
+  status?: string;
+  rejection_reason?: string | null;
+  [key: string]: any;
+}
+
+export interface Phase1BenchmarkMetadata {
+  endpoint?: string;
+  benchmark_label?: string;
+  d_jump_applied?: number;
+  d_jump_source?: string;
+  evaluation_mode?: string;
+  production_inference_invoked?: boolean;
+  model_score_returned?: boolean;
+  security_decision_returned?: boolean;
+  distribution_warning?: string;
+  [key: string]: any;
+}
+
+export interface Phase1BenchmarkResponse {
+  session_id: string;
+  benchmark_disclaimer: string;
+  is_suitable_for_extraction: boolean;
+  status: 'OK' | 'REJECTED_SEQUENCE_BREAK' | 'EMPTY_MOVEMENTS' | string;
+  rejection_reason?: string | null;
+  features?: Record<string, number | null> | null;
+  observation_counts?: Phase1BenchmarkObservationCounts | null;
+  diagnostics: Phase1BenchmarkDiagnostics;
+  metadata: Phase1BenchmarkMetadata;
+}
+
+
 
 
