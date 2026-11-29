@@ -1,0 +1,263 @@
+"""
+CrossTrace Controlled API Burst Verification Test Suite.
+Tests 4 specific temporal request patterns on isolated test sessions:
+1. 50ms spacing (rapid burst < 100ms and < 250ms)
+2. 150ms spacing (burst < 250ms, but >= 100ms)
+3. 500ms spacing (dwell > 250ms)
+4. 2000ms spacing (naturally paced human browsing)
+"""
+
+import os
+import unittest
+from datetime import datetime
+from fastapi.testclient import TestClient
+
+from backend.app.main import app
+from backend.app.services.session_service import session_service
+from backend.app.services.behavior_evidence_service import behavior_evidence_service
+
+class TestControlledApiBursts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cache_path = session_service._get_cache_path()
+        if os.path.exists(cls.cache_path):
+            with open(cls.cache_path, "r", encoding="utf-8") as f:
+                cls._cache_backup = f.read()
+        else:
+            cls._cache_backup = None
+        cls.client = TestClient(app)
+
+    @classmethod
+    def tearDownClass(cls):
+        # Strict restoration of original cache to prevent contamination
+        if cls._cache_backup is not None:
+            with open(cls.cache_path, "w", encoding="utf-8") as f:
+                f.write(cls._cache_backup)
+        session_service._load_cache()
+
+    def setUp(self):
+        self.created_sessions = []
+
+    def tearDown(self):
+        # Clean up test sessions
+        for sid in self.created_sessions:
+            for store in [
+                session_service._sessions,
+                session_service._events_by_session,
+                session_service._events_count,
+                session_service._api_requests,
+                session_service._api_requests_count,
+                session_service._features_by_session,
+                session_service._predictions_by_session,
+            ]:
+                if sid in store:
+                    del store[sid]
+
+    def _create_test_session(self, sid: str, mode: str, ua: str = "Mozilla/5.0 Chrome/120.0"):
+        session_service._sessions[sid] = {
+            "session_id": sid,
+            "user_agent": ua,
+            "status": "COMPLETED",
+            "collection_mode": mode,
+            "start_time": "2026-11-29T12:00:00",
+            "end_time": "2026-11-29T12:05:00",
+        }
+        self.created_sessions.append(sid)
+
+    def test_burst_50ms_rapid_requests(self):
+        """Scenario 1: Requests spaced ~50ms apart. Must trigger rapid_burst_count_100ms and burst_count_250ms."""
+        sid = "sess_test_burst_50ms"
+        self._create_test_session(sid, mode="AUTOMATED", ua="Mozilla/5.0 (Bot Script)")
+
+        base_time = 1700000000000
+        # 4 requests with exactly 50ms intervals: deltas = [50, 50, 50]
+        reqs = []
+        for i in range(4):
+            reqs.append({
+                "request_id": 100 + i,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": "/api/products",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 15.0,
+                "client_timestamp": base_time + i * 50,
+                "timestamp": f"2026-11-29T12:00:0{i}",
+                "param_keys": ["category"],
+                "payload_keys": [],
+            })
+        session_service._api_requests[sid] = reqs
+        session_service._api_requests_count[sid] = 4
+
+        # Add minimal events so session is inspectable
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_time + i * 50, "event_data": {"x": 10*i, "y": 10*i, "velocity_px_s": 500.0, "distance_px": 14.14}}
+            for i in range(10)
+        ]
+        session_service._events_count[sid] = 10
+
+        res = self.client.get(f"/api/session/{sid}/api-calls")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        analysis = data["analysis"]
+
+        # Assert intervals and counts
+        self.assertEqual(analysis["total_calls"], 4)
+        self.assertEqual(analysis["burst_count_250ms"], 3)
+        self.assertEqual(analysis["rapid_burst_count_100ms"], 3)
+        self.assertEqual(analysis["min_interval_ms"], 50.0)
+        self.assertEqual(analysis["mean_interval_ms"], 50.0)
+        self.assertTrue(any("High-frequency API burst" in p for p in analysis["suspicious_patterns"]))
+
+        # Report check
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertGreaterEqual(rep["multi_signal_scores"]["frequency_score"], 0.70)
+        self.assertTrue(any("burst" in obs.lower() for obs in rep["suspicious_observations"]))
+
+    def test_burst_150ms_moderate_requests(self):
+        """Scenario 2: Requests spaced ~150ms apart. Must trigger burst_count_250ms, but NOT rapid_burst_count_100ms."""
+        sid = "sess_test_burst_150ms"
+        self._create_test_session(sid, mode="AUTOMATED")
+
+        base_time = 1700000000000
+        # 4 requests with exactly 150ms intervals: deltas = [150, 150, 150]
+        reqs = []
+        for i in range(4):
+            reqs.append({
+                "request_id": 200 + i,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": "/api/search",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 25.0,
+                "client_timestamp": base_time + i * 150,
+                "timestamp": f"2026-11-29T12:00:0{i}",
+                "param_keys": ["q"],
+                "payload_keys": [],
+            })
+        session_service._api_requests[sid] = reqs
+        session_service._api_requests_count[sid] = 4
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_time + i * 150, "event_data": {"x": 5*i, "y": 5*i, "velocity_px_s": 200.0, "distance_px": 7.0}}
+            for i in range(6)
+        ]
+        session_service._events_count[sid] = 6
+
+        res = self.client.get(f"/api/session/{sid}/api-calls")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        analysis = data["analysis"]
+
+        self.assertEqual(analysis["total_calls"], 4)
+        self.assertEqual(analysis["burst_count_250ms"], 3)
+        self.assertEqual(analysis["rapid_burst_count_100ms"], 0)
+        self.assertEqual(analysis["min_interval_ms"], 150.0)
+        self.assertEqual(analysis["mean_interval_ms"], 150.0)
+        self.assertTrue(any("Clustered API burst" in p for p in analysis["suspicious_patterns"]))
+
+    def test_burst_500ms_requests(self):
+        """Scenario 3: Requests spaced ~500ms apart. Triggers neither 100ms nor 250ms burst flags."""
+        sid = "sess_test_burst_500ms"
+        self._create_test_session(sid, mode="HUMAN")
+
+        base_time = 1700000000000
+        # 3 requests with 500ms intervals: deltas = [500, 500]
+        reqs = []
+        for i in range(3):
+            reqs.append({
+                "request_id": 300 + i,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": f"/api/page_{i}",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 35.0,
+                "client_timestamp": base_time + i * 500,
+                "timestamp": f"2026-11-29T12:00:0{i}",
+                "param_keys": [],
+                "payload_keys": [],
+            })
+        session_service._api_requests[sid] = reqs
+        session_service._api_requests_count[sid] = 3
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_time + i * 200, "event_data": {"x": 20*i, "y": 30*i, "velocity_px_s": 150.0, "distance_px": 36.0}}
+            for i in range(6)
+        ]
+        session_service._events_count[sid] = 6
+
+        res = self.client.get(f"/api/session/{sid}/api-calls")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        analysis = data["analysis"]
+
+        self.assertEqual(analysis["total_calls"], 3)
+        self.assertEqual(analysis["burst_count_250ms"], 0)
+        self.assertEqual(analysis["rapid_burst_count_100ms"], 0)
+        self.assertEqual(analysis["min_interval_ms"], 500.0)
+        self.assertEqual(analysis["mean_interval_ms"], 500.0)
+        self.assertEqual(len(analysis["suspicious_patterns"]), 0)
+
+    def test_naturally_paced_human_requests(self):
+        """Scenario 4: Naturally spaced requests (~2000ms). Natural cadence observed."""
+        sid = "sess_test_paced_human"
+        self._create_test_session(sid, mode="HUMAN")
+
+        base_time = 1700000000000
+        # 3 requests with 2000ms intervals: deltas = [2000, 2500]
+        deltas = [0, 2000, 4500]
+        reqs = []
+        for i, dt in enumerate(deltas):
+            reqs.append({
+                "request_id": 400 + i,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": f"/api/catalog/{i}",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 40.0,
+                "client_timestamp": base_time + dt,
+                "timestamp": f"2026-11-29T12:00:0{i*2}",
+                "param_keys": ["id"],
+                "payload_keys": [],
+            })
+        session_service._api_requests[sid] = reqs
+        session_service._api_requests_count[sid] = 3
+
+        # Natural human movement events with organic curvature
+        events = []
+        for i in range(50):
+            events.append({
+                "event_type": "mouse_move",
+                "client_timestamp": base_time + i * 40 + (i % 3) * 5,
+                "event_data": {
+                    "x": 100 + i * 5 + (i % 3) * 3,
+                    "y": 150 + i * 4 - (i % 4) * 6,
+                    "velocity_px_s": 180 + (i % 5) * 20,
+                    "distance_px": 8.0,
+                }
+            })
+        events.append({"event_type": "mouse_click", "client_timestamp": base_time + 1900, "event_data": {"x": 250, "y": 300, "button": 0, "time_since_last_click_ms": 1200}})
+        events.append({"event_type": "scroll", "client_timestamp": base_time + 2100, "event_data": {"delta_y": 150, "velocity_px_s": 100, "direction": "down"}})
+        session_service._events_by_session[sid] = events
+        session_service._events_count[sid] = len(events)
+
+        res = self.client.get(f"/api/session/{sid}/api-calls")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        analysis = data["analysis"]
+
+        self.assertEqual(analysis["total_calls"], 3)
+        self.assertEqual(analysis["burst_count_250ms"], 0)
+        self.assertEqual(analysis["rapid_burst_count_100ms"], 0)
+        self.assertEqual(analysis["min_interval_ms"], 2000.0)
+        self.assertEqual(analysis["mean_interval_ms"], 2250.0)
+        self.assertTrue(any("Paced interaction cadence" in p for p in analysis["human_like_patterns"]))
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "HUMAN")
+        self.assertEqual(rep["decision"], "ALLOW")
+        self.assertLess(rep["behavioral_integrity_score"], 0.35)
+
+if __name__ == "__main__":
+    unittest.main()
