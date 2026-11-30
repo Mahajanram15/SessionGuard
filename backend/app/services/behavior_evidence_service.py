@@ -9,7 +9,7 @@ Orchestrates:
 """
 
 from typing import List, Dict, Any, Optional, Tuple
-from datetime import datetime
+from datetime import datetime, timezone
 import math
 import numpy as np
 
@@ -158,7 +158,7 @@ class BehaviorEvidenceService:
                     response_size_bytes=int(r.get("response_size_bytes") or 0),
                     param_keys=r.get("param_keys") or [],
                     payload_keys=r.get("payload_keys") or [],
-                    timestamp=r.get("timestamp") or datetime.utcnow().isoformat(),
+                    timestamp=r.get("timestamp") or datetime.now(timezone.utc).isoformat(),
                     client_timestamp=r.get("client_timestamp"),
                     server_timestamp=r.get("server_timestamp"),
                 )
@@ -684,7 +684,7 @@ class BehaviorEvidenceService:
         """
         Generates a complete, separate per-session report containing all 9 required sections.
         """
-        now_str = datetime.utcnow().isoformat() + "Z"
+        now_str = datetime.now(timezone.utc).isoformat()
         eval_data = self.evaluate_multi_signal_classification(session_id)
         api_calls_res = self.analyze_session_api_calls(session_id)
         features_res = self.get_session_features(session_id)

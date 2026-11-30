@@ -163,50 +163,22 @@ export function createAppApiClient(options: AppApiClientOptions = {}): AppApiCli
   const base = (options.apiBase || API_BASE).replace(/\/+$/, '');
   const getSessionId = options.getSessionId || (() => null);
 
+  // In-flight promise cache for concurrent identical idempotent GET requests
+  const inFlightGetRequests = new Map<string, Promise<DomainApiResult<any>>>();
+
   /**
-   * Internal helper executing domain HTTP requests and logging sanitized telemetry.
-   * Telemetry submission is strictly isolated to prevent recursive instrumentation loops.
+   * Internal helper executing network dispatch and telemetry emission.
    */
-  async function executeDomainRequest<T>(
+  async function executeNetworkAndTelemetry<T>(
     method: 'GET' | 'POST',
-    path: string,
-    queryParams?: Record<string, any>,
-    bodyPayload?: Record<string, any>
+    endpointPath: string,
+    fullUrl: string,
+    paramKeys: string[],
+    payloadKeys: string[],
+    bodyStr: string | undefined,
+    requestSizeBytes: number
   ): Promise<DomainApiResult<T>> {
-    // 1. Normalize endpoint path (without query parameters)
-    const cleanPath = path.startsWith('/') ? path : `/${path}`;
-    const endpointPath = cleanPath.startsWith('/api') ? cleanPath : `/api${cleanPath}`;
-
-    // 2. Extract parameter names ONLY (privacy safeguard)
-    const paramKeys = queryParams ? Object.keys(queryParams).sort() : [];
-
-    // 3. Extract payload field names ONLY (privacy safeguard)
-    const payloadKeys = bodyPayload ? Object.keys(bodyPayload).sort() : [];
-
-    // 4. Construct request URL
-    let fullUrl = `${base}${cleanPath}`;
-    if (queryParams && Object.keys(queryParams).length > 0) {
-      const searchParams = new URLSearchParams();
-      for (const [k, v] of Object.entries(queryParams)) {
-        if (v !== undefined && v !== null) {
-          searchParams.append(k, String(v));
-        }
-      }
-      const qs = searchParams.toString();
-      if (qs) {
-        fullUrl += `?${qs}`;
-      }
-    }
-
-    // 5. Serialize request payload if POST
-    let bodyStr: string | undefined = undefined;
-    let requestSizeBytes = 0;
-    if (bodyPayload && method === 'POST') {
-      bodyStr = JSON.stringify(bodyPayload);
-      requestSizeBytes = new Blob([bodyStr]).size;
-    }
-
-    // 6. Capture active session ID at the beginning of domain request (before await)
+    // Capture active session ID at the beginning of domain request (before await)
     const initiatingSessionId = getSessionId();
 
     const t0 = performance.now();
@@ -256,7 +228,7 @@ export function createAppApiClient(options: AppApiClientOptions = {}): AppApiCli
     } finally {
       const responseTimeMs = Math.round((performance.now() - t0) * 100) / 100;
 
-      // 7. Emit API Telemetry ONLY if initiating session is still the active session
+      // Emit API Telemetry ONLY if initiating session is still the active session
       const currentSessionId = getSessionId();
       if (
         initiatingSessionId &&
@@ -294,6 +266,90 @@ export function createAppApiClient(options: AppApiClientOptions = {}): AppApiCli
       status: statusCode,
       responseTimeMs: Math.round((performance.now() - t0) * 100) / 100,
     };
+  }
+
+  /**
+   * Internal helper executing domain HTTP requests and logging sanitized telemetry.
+   * Telemetry submission is strictly isolated to prevent recursive instrumentation loops.
+   */
+  async function executeDomainRequest<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    queryParams?: Record<string, any>,
+    bodyPayload?: Record<string, any>
+  ): Promise<DomainApiResult<T>> {
+    // 1. Normalize endpoint path (without query parameters)
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    const endpointPath = cleanPath.startsWith('/api') ? cleanPath : `/api${cleanPath}`;
+
+    // 2. Extract parameter names ONLY (privacy safeguard)
+    const paramKeys = queryParams ? Object.keys(queryParams).sort() : [];
+
+    // 3. Extract payload field names ONLY (privacy safeguard)
+    const payloadKeys = bodyPayload ? Object.keys(bodyPayload).sort() : [];
+
+    // 4. Construct canonical request URL with sorted parameter keys
+    let fullUrl = `${base}${cleanPath}`;
+    if (queryParams && Object.keys(queryParams).length > 0) {
+      const searchParams = new URLSearchParams();
+      const sortedKeys = Object.keys(queryParams).sort();
+      for (const k of sortedKeys) {
+        const v = queryParams[k];
+        if (v !== undefined && v !== null) {
+          searchParams.append(k, String(v));
+        }
+      }
+      const qs = searchParams.toString();
+      if (qs) {
+        fullUrl += `?${qs}`;
+      }
+    }
+
+    // 5. In-flight deduplication for identical concurrent idempotent GET requests
+    if (method === 'GET') {
+      const cacheKey = fullUrl;
+      const existing = inFlightGetRequests.get(cacheKey);
+      if (existing) {
+        return existing as Promise<DomainApiResult<T>>;
+      }
+
+      const requestPromise = (async () => {
+        try {
+          return await executeNetworkAndTelemetry<T>(
+            method,
+            endpointPath,
+            fullUrl,
+            paramKeys,
+            payloadKeys,
+            undefined,
+            0
+          );
+        } finally {
+          inFlightGetRequests.delete(cacheKey);
+        }
+      })();
+
+      inFlightGetRequests.set(cacheKey, requestPromise);
+      return requestPromise;
+    }
+
+    // 6. Serialize request payload if POST (non-GET requests never deduplicated)
+    let bodyStr: string | undefined = undefined;
+    let requestSizeBytes = 0;
+    if (bodyPayload && method === 'POST') {
+      bodyStr = JSON.stringify(bodyPayload);
+      requestSizeBytes = new Blob([bodyStr]).size;
+    }
+
+    return executeNetworkAndTelemetry<T>(
+      method,
+      endpointPath,
+      fullUrl,
+      paramKeys,
+      payloadKeys,
+      bodyStr,
+      requestSizeBytes
+    );
   }
 
   return {

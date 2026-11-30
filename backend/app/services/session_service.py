@@ -3,7 +3,7 @@ import uuid
 import os
 import json
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional, List
 from backend.app.schemas.session import SessionStartRequest, SessionStartResponse, SessionEndResponse
 from backend.app.schemas.behavior import BehaviorBatchRequest, BehaviorBatchResponse
@@ -102,7 +102,7 @@ class SessionService:
         db: Optional[Any] = None
     ) -> SessionStartResponse:
         session_id = self.generate_session_id()
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         ip_hash_val = self.hash_ip(client_ip)
 
         collection_mode = req.collection_mode or "UNSPECIFIED"
@@ -171,7 +171,7 @@ class SessionService:
         db: Optional[Any] = None
     ) -> BehaviorBatchResponse:
         session_id = req.session_id
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         if session_id not in self._sessions:
             return BehaviorBatchResponse(
@@ -235,7 +235,7 @@ class SessionService:
         db: Optional[Any] = None
     ) -> ApiRequestResponse:
         session_id = req.session_id
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         with self._lock:
             if session_id not in self._sessions:
@@ -334,10 +334,12 @@ class SessionService:
         db: Optional[Any] = None
     ) -> SessionEndResponse:
         session = self._sessions.get(session_id)
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         if session:
             start_time = session.get("start_time", now)
+            if isinstance(start_time, datetime) and start_time.tzinfo is None:
+                start_time = start_time.replace(tzinfo=timezone.utc)
             duration = max(0.0, (now - start_time).total_seconds())
             session["status"] = "COMPLETED"
             session["end_time"] = now
