@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import app
 from backend.app.services.session_service import session_service
-from backend.app.services.behavior_evidence_service import behavior_evidence_service
+from backend.app.services.behavior_evidence_service import behavior_evidence_service, KNOWN_AUTOMATION_UA_TOKENS
 
 class TestControlledApiBursts(unittest.TestCase):
     @classmethod
@@ -113,6 +113,12 @@ class TestControlledApiBursts(unittest.TestCase):
         rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
         self.assertGreaterEqual(rep["multi_signal_scores"]["frequency_score"], 0.70)
         self.assertTrue(any("burst" in obs.lower() for obs in rep["suspicious_observations"]))
+
+        # Verified consistency: 'Mozilla/5.0 (Bot Script)' matches authoritative signature 'bot script'
+        self.assertEqual(rep["classification"], "BOT")
+        self.assertEqual(rep["decision"], "BLOCK")
+        self.assertGreaterEqual(rep["behavioral_integrity_score"], 0.70)
+        self.assertTrue(any("Automated client signature detected" in obs for obs in rep["suspicious_observations"]))
 
     def test_burst_150ms_moderate_requests(self):
         """Scenario 2: Requests spaced ~150ms apart. Must trigger burst_count_250ms, but NOT rapid_burst_count_100ms."""
@@ -258,6 +264,136 @@ class TestControlledApiBursts(unittest.TestCase):
         self.assertEqual(rep["classification"], "HUMAN")
         self.assertEqual(rep["decision"], "ALLOW")
         self.assertLess(rep["behavioral_integrity_score"], 0.35)
+
+    def test_recognized_user_agent_signatures_trigger_bot(self):
+        """Verify each of the 7 authoritative KNOWN_AUTOMATION_UA_TOKENS triggers direct BOT rule and explanation."""
+        test_cases = [
+            ("sess_ua_headless", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/120.0", "headlesschrome"),
+            ("sess_ua_phantom", "Mozilla/5.0 (Unknown; Linux x86_64) AppleWebKit/538.1 (KHTML, like Gecko) PhantomJS/2.1.1 Safari/538.1", "phantomjs"),
+            ("sess_ua_selenium", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Selenium/4.1.0", "selenium"),
+            ("sess_ua_puppeteer", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Puppeteer/21.0.0", "puppeteer"),
+            ("sess_ua_auto_script", "Python/3.11 Automated Script Engine/1.0", "automated script"),
+            ("sess_ua_bot_script", "Mozilla/5.0 (Bot Script)", "bot script"),
+            ("sess_ua_slash_bot", "CustomCrawler Bot/1.0 (+http://example.com/bot)", "bot/"),
+        ]
+
+        # Verify collection contents match the frozen approved list
+        expected_tokens = ("headlesschrome", "phantomjs", "selenium", "puppeteer", "automated script", "bot script", "bot/")
+        self.assertEqual(KNOWN_AUTOMATION_UA_TOKENS, expected_tokens)
+
+        for sid, ua_string, token in test_cases:
+            self._create_test_session(sid, mode="AUTOMATED", ua=ua_string)
+            # Add minimal events
+            session_service._events_by_session[sid] = [
+                {"event_type": "mouse_move", "client_timestamp": 1700000000000 + i * 50, "event_data": {"x": 10*i, "y": 10*i, "velocity_px_s": 500.0, "distance_px": 14.14}}
+                for i in range(10)
+            ]
+            session_service._events_count[sid] = 10
+
+            rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+            self.assertEqual(rep["classification"], "BOT", f"Failed for token '{token}' in UA '{ua_string}'")
+            self.assertEqual(rep["decision"], "BLOCK", f"Failed decision for token '{token}'")
+            self.assertGreaterEqual(rep["behavioral_integrity_score"], 0.70)
+            self.assertTrue(
+                any("Automated client signature detected in User-Agent header" in obs for obs in rep["suspicious_observations"]),
+                f"Missing explanation observation for token '{token}'"
+            )
+
+    def test_unrecognized_user_agent_containing_word_bot_no_false_positive(self):
+        """Verify that UAs containing the substring 'bot' that are NOT recognized automation tokens do NOT claim signature detection."""
+        benign_bot_substring_uas = [
+            ("sess_ua_botanical", "Mozilla/5.0 (Windows NT 10.0) BotanicalBrowser/1.0"),
+            ("sess_ua_robotics", "Mozilla/5.0 RoboticsLab/2.0 Research"),
+            ("sess_ua_cubot", "Mozilla/5.0 (Linux; Android 10; CUBOT_P40) AppleWebKit/537.36"),
+        ]
+
+        base_time = 1700000000000
+        for sid, ua_string in benign_bot_substring_uas:
+            self._create_test_session(sid, mode="HUMAN", ua=ua_string)
+            # Natural human motion
+            events = []
+            for i in range(50):
+                events.append({
+                    "event_type": "mouse_move",
+                    "client_timestamp": base_time + i * 40 + (i % 3) * 5,
+                    "event_data": {
+                        "x": 100 + i * 5 + (i % 3) * 3,
+                        "y": 150 + i * 4 - (i % 4) * 6,
+                        "velocity_px_s": 180 + (i % 5) * 20,
+                        "distance_px": 8.0,
+                    }
+                })
+            session_service._events_by_session[sid] = events
+            session_service._events_count[sid] = len(events)
+
+            rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+            # Must NOT claim automated client signature detection
+            self.assertFalse(
+                any("Automated client signature detected" in obs for obs in rep["suspicious_observations"]),
+                f"False positive signature detection for UA: '{ua_string}'"
+            )
+            # Should NOT be forced to BOT by User-Agent rule
+            self.assertNotEqual(rep["classification"], "BOT")
+
+    def test_ordinary_chrome_user_agent_no_signature(self):
+        """Verify standard Chrome browser UA does not trigger automation signature detection."""
+        sid = "sess_ua_ordinary_chrome"
+        chrome_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        self._create_test_session(sid, mode="HUMAN", ua=chrome_ua)
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": 1700000000000 + i * 50, "event_data": {"x": 10*i, "y": 10*i, "velocity_px_s": 200.0, "distance_px": 10.0}}
+            for i in range(10)
+        ]
+        session_service._events_count[sid] = 10
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertFalse(
+            any("Automated client signature detected" in obs for obs in rep["suspicious_observations"])
+        )
+
+    def test_api_burst_with_ordinary_chrome_ua_preserves_uncertain(self):
+        """Verify that 50ms rapid API bursts under an ordinary Chrome UA preserve UNCERTAIN/CHALLENGE behavior."""
+        sid = "sess_test_burst_chrome_ua"
+        chrome_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        self._create_test_session(sid, mode="AUTOMATED", ua=chrome_ua)
+
+        base_time = 1700000000000
+        reqs = []
+        for i in range(4):
+            reqs.append({
+                "request_id": 500 + i,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": "/api/products",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 15.0,
+                "client_timestamp": base_time + i * 50,
+                "timestamp": f"2026-11-29T12:00:0{i}",
+                "param_keys": ["category"],
+                "payload_keys": [],
+            })
+        session_service._api_requests[sid] = reqs
+        session_service._api_requests_count[sid] = 4
+
+        # 10 mouse move events (non-robotic straightness)
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_time + i * 50, "event_data": {"x": 10*i, "y": 10*i, "velocity_px_s": 500.0, "distance_px": 14.14}}
+            for i in range(10)
+        ]
+        session_service._events_count[sid] = 10
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+
+        # Under ordinary Chrome UA: ua_bot_detected is False, no direct UA BOT override
+        self.assertFalse(any("Automated client signature detected" in obs for obs in rep["suspicious_observations"]))
+        # High API burst frequency is captured
+        self.assertGreaterEqual(rep["multi_signal_scores"]["frequency_score"], 0.70)
+        self.assertTrue(any("burst" in obs.lower() for obs in rep["suspicious_observations"]))
+        # Because UA signature is absent and mouse is not strictly robotic, integrity score is ~0.637 -> UNCERTAIN, CHALLENGE
+        self.assertEqual(rep["classification"], "UNCERTAIN")
+        self.assertEqual(rep["decision"], "CHALLENGE")
+        self.assertAlmostEqual(rep["behavioral_integrity_score"], 0.637, places=2)
 
 if __name__ == "__main__":
     unittest.main()

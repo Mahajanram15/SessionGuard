@@ -112,6 +112,17 @@ FEATURE_CATEGORIES: Dict[str, Tuple[str, Optional[str]]] = {
     "navigation_to_session_ratio": ("Cross-Channel Ratios", "ratio"),
 }
 
+# Authoritative recognized automation signatures for client User-Agent headers
+KNOWN_AUTOMATION_UA_TOKENS: Tuple[str, ...] = (
+    "headlesschrome",
+    "phantomjs",
+    "selenium",
+    "puppeteer",
+    "automated script",
+    "bot script",
+    "bot/",
+)
+
 
 class BehaviorEvidenceService:
     """
@@ -378,7 +389,7 @@ class BehaviorEvidenceService:
 
         # Check for explicit automation signatures in User-Agent
         ua = str(session.get("user_agent", "")).lower()
-        ua_bot_detected = any(k in ua for k in ["headlesschrome", "phantomjs", "selenium", "puppeteer", "automated script"])
+        ua_bot_detected = any(k in ua for k in KNOWN_AUTOMATION_UA_TOKENS)
 
         # Count event types across channels
         mouse_count = sum(1 for e in events if e.get("event_type") == "mouse_move")
@@ -545,7 +556,7 @@ class BehaviorEvidenceService:
 
         # Populate suspicious observations
         user_agent = str(session.get("user_agent", ""))
-        if "HeadlessChrome" in user_agent or "bot" in user_agent.lower() or ua_bot_detected:
+        if ua_bot_detected:
             suspicious_obs.append(f"Automated client signature detected in User-Agent header: '{user_agent[:60]}'.")
 
         if (total_events >= 5 and (straightness >= 0.98 and vel_std < 0.02)) or has_robotic_mouse:
