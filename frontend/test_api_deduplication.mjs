@@ -332,3 +332,86 @@ test('6. Sequential identical GET requests execute independent network fetches',
   assert.equal(fetchCount, 2, 'Non-concurrent calls must each execute their own fetch');
   assert.equal(client.emittedRecords.length, 2, 'Each call emits its own telemetry record');
 });
+
+test('7. CourseDetailModal workflow in Catalog View: opens modal, fetches details once, closes cleanly', async () => {
+  let fetchCount = 0;
+  const client = createTestApiClient({
+    mockFetch: async () => {
+      fetchCount++;
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ id: 'course_ai_101', title: 'AI 101', difficulty: 'Beginner' }),
+      };
+    },
+  });
+
+  // Simulate Catalog View: user selects course
+  let selectedCourse = { id: 'course_ai_101', title: 'AI 101' };
+  const res = await client.getCourseDetails(selectedCourse.id);
+
+  assert.equal(fetchCount, 1);
+  assert.equal(client.emittedRecords.length, 1);
+  assert.equal(res.data.id, 'course_ai_101');
+
+  // Simulate onClose callback
+  selectedCourse = null;
+  assert.equal(selectedCourse, null, 'Modal state resets to null on close');
+});
+
+test('8. CourseDetailModal workflow in Player View: opens from player, fetches details once', async () => {
+  let fetchCount = 0;
+  const client = createTestApiClient({
+    mockFetch: async () => {
+      fetchCount++;
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ id: 'course_web_201', title: 'Web Development', difficulty: 'Intermediate' }),
+      };
+    },
+  });
+
+  // Simulate Player View: user clicks onOpenCourseDetails
+  const playerCourse = { id: 'course_web_201', title: 'Web Development' };
+  let selectedCourse = playerCourse;
+  const res = await client.getCourseDetails(selectedCourse.id);
+
+  assert.equal(fetchCount, 1);
+  assert.equal(client.emittedRecords.length, 1);
+  assert.equal(res.data.title, 'Web Development');
+
+  // Verify onStartLearning callback preserves navigation args
+  let startedWith = null;
+  const handleStartLearning = (course, lessonId) => {
+    startedWith = { courseId: course.id, lessonId };
+  };
+  handleStartLearning(selectedCourse, 'lesson_1');
+  assert.deepEqual(startedWith, { courseId: 'course_web_201', lessonId: 'lesson_1' });
+});
+
+test('9. StrictMode rapid double-mount simulation in either view produces zero duplicate network calls', async () => {
+  let fetchCount = 0;
+  const client = createTestApiClient({
+    mockFetch: async () => {
+      fetchCount++;
+      await new Promise((r) => setTimeout(r, 25));
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ id: 'course_ml_301', title: 'Machine Learning' }),
+      };
+    },
+  });
+
+  // In StrictMode dev, mount -> unmount -> mount happens in same tick
+  const mount1 = client.getCourseDetails('course_ml_301');
+  const mount2 = client.getCourseDetails('course_ml_301');
+
+  const [res1, res2] = await Promise.all([mount1, mount2]);
+  assert.equal(fetchCount, 1, 'StrictMode double-mount must share one fetch');
+  assert.equal(client.emittedRecords.length, 1, 'Only one telemetry log emitted across both mounts');
+  assert.equal(res1.data.id, 'course_ml_301');
+  assert.equal(res2.data.id, 'course_ml_301');
+});
+

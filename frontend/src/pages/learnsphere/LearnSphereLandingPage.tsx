@@ -416,9 +416,9 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
     }
   };
 
-  if (activeView === 'player' && playerCourse) {
-    return (
-      <>
+  return (
+    <>
+      {activeView === 'player' && playerCourse ? (
         <LessonPlayerView
           course={playerCourse}
           initialLessonId={playerLessonId}
@@ -429,30 +429,8 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
           onBackToCatalog={handleBackToCatalog}
           onOpenCourseDetails={() => setSelectedCourse(playerCourse)}
         />
-        {selectedCourse && (
-          <CourseDetailModal
-            course={selectedCourse}
-            onClose={() => setSelectedCourse(null)}
-            appClient={appClient}
-            onStartLearning={handleStartLearning}
-          />
-        )}
-        <SessionAnalysisModal
-          isOpen={analysisModalOpen}
-          onClose={() => setAnalysisModalOpen(false)}
-          scenarioType={analyzedScenarioType}
-          sessionId={analyzedSessionId}
-          totalEvents={analyzedEventCount}
-          riskData={analyzedRiskData}
-          explanationData={analyzedExplanationData}
-          onNavigateToMatrix={onNavigateToMatrix}
-        />
-      </>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-[#ECEAF6] p-2.5 sm:p-5 lg:p-7 relative overflow-x-hidden flex justify-center items-start font-sans">
+      ) : (
+        <div className="min-h-screen bg-[#ECEAF6] p-2.5 sm:p-5 lg:p-7 relative overflow-x-hidden flex justify-center items-start font-sans">
       {/* Decorative Organic Curved Gradients in Background */}
       <div className="absolute -top-32 -left-32 w-96 h-96 bg-purple-300/35 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 -right-32 w-[30rem] h-[30rem] bg-indigo-300/30 rounded-full blur-3xl pointer-events-none" />
@@ -659,28 +637,30 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
           </div>
         </main>
       </div>
-
-      {/* Course Detail Modal */}
-      {selectedCourse && (
-        <CourseDetailModal
-          course={selectedCourse}
-          onClose={() => setSelectedCourse(null)}
-          appClient={appClient}
-          onStartLearning={handleStartLearning}
-        />
-      )}
-
-      {/* Stage 4: Session Behavioral & ML Analysis Modal */}
-      <SessionAnalysisModal
-        isOpen={analysisModalOpen}
-        onClose={() => setAnalysisModalOpen(false)}
-        scenarioType={analyzedScenarioType}
-        sessionId={analyzedSessionId}
-        totalEvents={analyzedEventCount}
-        riskData={analyzedRiskData}
-        explanationData={analyzedExplanationData}
-        onNavigateToMatrix={onNavigateToMatrix}
-      />
     </div>
-  );
+  )}
+
+    {/* Course Detail Modal */}
+    {selectedCourse && (
+      <CourseDetailModal
+        course={selectedCourse}
+        onClose={() => setSelectedCourse(null)}
+        appClient={appClient}
+        onStartLearning={handleStartLearning}
+      />
+    )}
+
+    {/* Stage 4: Session Behavioral & ML Analysis Modal */}
+    <SessionAnalysisModal
+      isOpen={analysisModalOpen}
+      onClose={() => setAnalysisModalOpen(false)}
+      scenarioType={analyzedScenarioType}
+      sessionId={analyzedSessionId}
+      totalEvents={analyzedEventCount}
+      riskData={analyzedRiskData}
+      explanationData={analyzedExplanationData}
+      onNavigateToMatrix={onNavigateToMatrix}
+    />
+  </>
+);
 };
