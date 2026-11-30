@@ -395,5 +395,271 @@ class TestControlledApiBursts(unittest.TestCase):
         self.assertEqual(rep["decision"], "CHALLENGE")
         self.assertAlmostEqual(rep["behavioral_integrity_score"], 0.637, places=2)
 
+    def test_zero_api_zero_ui_preserves_uncertain(self):
+        """Verify that zero API calls and zero UI events preserve UNCERTAIN/CHALLENGE."""
+        sid = "sess_zero_api_zero_ui"
+        self._create_test_session(sid, mode="SYNTHETIC", ua="Mozilla/5.0 Chrome/120.0")
+        session_service._api_requests[sid] = []
+        session_service._api_requests_count[sid] = 0
+        session_service._events_by_session[sid] = []
+        session_service._events_count[sid] = 0
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "UNCERTAIN")
+        self.assertEqual(rep["decision"], "CHALLENGE")
+        self.assertIn("Insufficient interaction telemetry", rep["decision_reason"])
+
+    def test_one_api_zero_ui_preserves_uncertain(self):
+        """Verify that 1 API call with zero UI events preserves UNCERTAIN/CHALLENGE and never claims HUMAN."""
+        sid = "sess_one_api_zero_ui"
+        self._create_test_session(sid, mode="SYNTHETIC", ua="Mozilla/5.0 Chrome/120.0")
+        session_service._api_requests[sid] = [{
+            "request_id": 1,
+            "session_id": sid,
+            "sequence_number": 1,
+            "endpoint": "/api/products",
+            "http_method": "GET",
+            "status_code": 200,
+            "response_time_ms": 20.0,
+            "client_timestamp": 1700000000000,
+            "param_keys": [],
+            "payload_keys": [],
+        }]
+        session_service._api_requests_count[sid] = 1
+        session_service._events_by_session[sid] = []
+        session_service._events_count[sid] = 0
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "UNCERTAIN")
+        self.assertEqual(rep["decision"], "CHALLENGE")
+        self.assertIn("uncertainty preserved", rep["decision_reason"])
+        self.assertNotEqual(rep["classification"], "HUMAN")
+
+    def test_two_api_zero_ui_preserves_uncertain(self):
+        """Verify that 2 spaced API calls with zero UI events preserve UNCERTAIN/CHALLENGE and never claims HUMAN."""
+        sid = "sess_two_api_zero_ui"
+        self._create_test_session(sid, mode="SYNTHETIC", ua="Mozilla/5.0 Chrome/120.0")
+        base_t = 1700000000000
+        session_service._api_requests[sid] = [
+            {
+                "request_id": 1,
+                "session_id": sid,
+                "sequence_number": 1,
+                "endpoint": "/api/products",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 20.0,
+                "client_timestamp": base_t,
+                "param_keys": [],
+                "payload_keys": [],
+            },
+            {
+                "request_id": 2,
+                "session_id": sid,
+                "sequence_number": 2,
+                "endpoint": "/api/products/details",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 25.0,
+                "client_timestamp": base_t + 2000,
+                "param_keys": [],
+                "payload_keys": [],
+            }
+        ]
+        session_service._api_requests_count[sid] = 2
+        session_service._events_by_session[sid] = []
+        session_service._events_count[sid] = 0
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "UNCERTAIN")
+        self.assertEqual(rep["decision"], "CHALLENGE")
+        self.assertIn("uncertainty preserved", rep["decision_reason"])
+        self.assertNotEqual(rep["classification"], "HUMAN")
+
+    def test_three_or_more_api_zero_ui_burst_triggers_bot(self):
+        """Verify that 3+ API calls with rapid bursts and zero UI events trigger confirmed BOT detection."""
+        sid = "sess_three_api_burst_zero_ui"
+        self._create_test_session(sid, mode="AUTOMATED", ua="Mozilla/5.0 Chrome/120.0")
+        base_t = 1700000000000
+        session_service._api_requests[sid] = [
+            {
+                "request_id": i + 1,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": "/api/catalog",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 15.0,
+                "client_timestamp": base_t + i * 50,
+                "param_keys": [],
+                "payload_keys": [],
+            }
+            for i in range(4)
+        ]
+        session_service._api_requests_count[sid] = 4
+        session_service._events_by_session[sid] = []
+        session_service._events_count[sid] = 0
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "BOT")
+        self.assertEqual(rep["decision"], "BLOCK")
+        self.assertGreaterEqual(rep["behavioral_integrity_score"], 0.70)
+        self.assertEqual(rep["multi_signal_scores"]["cross_layer_discordance"], 0.85)
+        self.assertIn("Repeated rapid API requests", rep["decision_reason"])
+
+    def test_short_human_session_with_one_api_call(self):
+        """Verify that short human sessions (<5 events) with 1 API call preserve UNCERTAIN rather than false HUMAN."""
+        sid = "sess_short_human_1_api"
+        self._create_test_session(sid, mode="HUMAN", ua="Mozilla/5.0 Chrome/120.0")
+        base_t = 1700000000000
+        session_service._api_requests[sid] = [{
+            "request_id": 1,
+            "session_id": sid,
+            "sequence_number": 1,
+            "endpoint": "/api/catalog",
+            "http_method": "GET",
+            "status_code": 200,
+            "response_time_ms": 20.0,
+            "client_timestamp": base_t + 200,
+            "param_keys": [],
+            "payload_keys": [],
+        }]
+        session_service._api_requests_count[sid] = 1
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_t + 100, "event_data": {"x": 100, "y": 100}},
+            {"event_type": "mouse_move", "client_timestamp": base_t + 150, "event_data": {"x": 120, "y": 140}},
+            {"event_type": "mouse_click", "client_timestamp": base_t + 200, "event_data": {"x": 120, "y": 140, "target_tag": "A"}},
+        ]
+        session_service._events_count[sid] = 3
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "UNCERTAIN")
+        self.assertEqual(rep["decision"], "CHALLENGE")
+        self.assertIn("uncertainty preserved", rep["decision_reason"])
+        self.assertNotEqual(rep["classification"], "HUMAN")
+
+    def test_normal_ui_session_with_rapid_api_requests(self):
+        """Verify that sessions with normal UI interactions but rapid API bursts preserve UNCERTAIN."""
+        sid = "sess_normal_ui_rapid_api"
+        self._create_test_session(sid, mode="SYNTHETIC", ua="Mozilla/5.0 Chrome/120.0")
+        base_t = 1700000000000
+
+        # 20 natural UI events (motor velocity variance)
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_t + i * 33, "event_data": {"x": 100 + i*5, "y": 100 + i*2, "velocity_px_s": 250.0 + i*15, "distance_px": 12.0}}
+            for i in range(20)
+        ] + [
+            {"event_type": "mouse_click", "client_timestamp": base_t + 700, "event_data": {"x": 200, "y": 140, "target_tag": "BUTTON"}}
+        ]
+        session_service._events_count[sid] = 21
+
+        # 5 rapid API requests (60ms intervals)
+        session_service._api_requests[sid] = [
+            {
+                "request_id": i + 1,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": "/api/search",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 15.0,
+                "client_timestamp": base_t + i * 60,
+                "param_keys": ["q"],
+                "payload_keys": [],
+            }
+            for i in range(5)
+        ]
+        session_service._api_requests_count[sid] = 5
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "UNCERTAIN")
+        self.assertEqual(rep["decision"], "CHALLENGE")
+        self.assertGreaterEqual(rep["multi_signal_scores"]["frequency_score"], 0.70)
+        self.assertGreaterEqual(rep["behavioral_integrity_score"], 0.35)
+
+    def test_normal_ui_session_with_naturally_spaced_api_requests(self):
+        """Verify that sessions with normal UI and naturally spaced API requests are classified as HUMAN."""
+        sid = "sess_normal_ui_natural_api"
+        self._create_test_session(sid, mode="HUMAN", ua="Mozilla/5.0 Chrome/120.0")
+        base_t = 1700000000000
+
+        # 25 natural UI events with organic straightness (~0.60) and velocity std
+        session_service._events_by_session[sid] = [
+            {"event_type": "mouse_move", "client_timestamp": base_t + i * 40, "event_data": {"x": 100 + i*6, "y": 100 + (i**1.1)*4, "velocity_px_s": 350.0 + (i%5)*30, "distance_px": 14.0}}
+            for i in range(24)
+        ] + [
+            {"event_type": "mouse_click", "client_timestamp": base_t + 1000, "event_data": {"x": 250, "y": 200, "target_tag": "BUTTON"}}
+        ]
+        session_service._events_count[sid] = 25
+
+        # 3 naturally spaced API requests (2000ms intervals)
+        session_service._api_requests[sid] = [
+            {
+                "request_id": i + 1,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": f"/api/product/{i+1}",
+                "http_method": "GET",
+                "status_code": 200,
+                "response_time_ms": 25.0,
+                "client_timestamp": base_t + i * 2000,
+                "param_keys": ["id"],
+                "payload_keys": [],
+            }
+            for i in range(3)
+        ]
+        session_service._api_requests_count[sid] = 3
+
+        # Provide natural mouse straightness in features dict
+        session_service._features_by_session[sid] = {
+            "mouse_path_straightness": 0.55,
+            "mouse_std_velocity": 0.08,
+            "mouse_event_count": 24.0,
+            "click_count": 1.0,
+        }
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+        self.assertEqual(rep["classification"], "HUMAN")
+        self.assertEqual(rep["decision"], "ALLOW")
+        self.assertLess(rep["behavioral_integrity_score"], 0.35)
+        self.assertIn("Normal correlated behavioral dynamics", rep["decision_reason"])
+
+    def test_cross_layer_discordance_and_explanation_consistency(self):
+        """Verify cross-layer discordance calculation and ensure explanation identifies exact trigger without citing low scores."""
+        sid = "sess_discordance_consistency"
+        self._create_test_session(sid, mode="AUTOMATED", ua="Mozilla/5.0 Chrome/120.0")
+        base_t = 1700000000000
+
+        # Rapid headless API calls (4 calls spaced 40ms)
+        session_service._api_requests[sid] = [
+            {
+                "request_id": i + 1,
+                "session_id": sid,
+                "sequence_number": i + 1,
+                "endpoint": "/api/cart/checkout",
+                "http_method": "POST",
+                "status_code": 200,
+                "response_time_ms": 12.0,
+                "client_timestamp": base_t + i * 40,
+                "param_keys": [],
+                "payload_keys": ["token"],
+            }
+            for i in range(4)
+        ]
+        session_service._api_requests_count[sid] = 4
+        session_service._events_by_session[sid] = []
+        session_service._events_count[sid] = 0
+
+        rep = self.client.get(f"/api/session/{sid}/report?format=json").json()
+
+        # Decoupled headless traffic must show discordance 0.85
+        self.assertEqual(rep["multi_signal_scores"]["cross_layer_discordance"], 0.85)
+        # Reason must explain the trigger (rapid bursts without browser telemetry)
+        self.assertIn("Repeated rapid API requests", rep["decision_reason"])
+        self.assertNotIn("multi-signal integrity score (0.", rep["decision_reason"])
+        # Classification must be BOT with BLOCK
+        self.assertEqual(rep["classification"], "BOT")
+        self.assertEqual(rep["decision"], "BLOCK")
+
 if __name__ == "__main__":
     unittest.main()

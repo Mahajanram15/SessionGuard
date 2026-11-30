@@ -388,7 +388,8 @@ class BehaviorEvidenceService:
         # 2. Multi-Signal Channel Anomaly Evaluations [0.0 - 1.0]
 
         # Check for explicit automation signatures in User-Agent
-        ua = str(session.get("user_agent", "")).lower()
+        user_agent = str(session.get("user_agent", ""))
+        ua = user_agent.lower()
         ua_bot_detected = any(k in ua for k in KNOWN_AUTOMATION_UA_TOKENS)
 
         # Count event types across channels
@@ -488,7 +489,7 @@ class BehaviorEvidenceService:
             else:
                 cross_disc = round(abs(browser_score - api_score) * 0.2, 3)
 
-        # 3. Multi-Signal Score Fusion
+        # 3. Multi-Signal Score Fusion & Discordance-Gated Integration
         base_integrity = (
             0.35 * browser_score
             + 0.25 * api_score
@@ -500,23 +501,48 @@ class BehaviorEvidenceService:
             base_integrity = max(base_integrity, 0.78)
         elif has_robotic_mouse and rapid_api_bursts > 0:
             base_integrity = max(base_integrity, 0.75)
+        elif cross_disc >= 0.70 and (rapid_api_bursts > 0 or burst_250 >= 2 or api_score >= 0.40):
+            # Mathematically grounded discordance gate: when cross-layer telemetry is decoupled (discordance >= 0.70)
+            # AND confirmed API anomaly patterns exist, elevate integrity score to reflect headless automation
+            base_integrity = max(base_integrity, 0.72)
+        elif cross_disc >= 0.60 or rapid_api_bursts > 0:
+            # When discordance is high between layers or rapid API bursts are observed, prevent false-human low-risk score
+            base_integrity = max(base_integrity, 0.35)
 
         integrity_score = round(base_integrity, 3)
 
         # 4. Multi-Signal Classification & Uncertainty Preservation
-        if total_events < 5 and total_api_calls == 0:
+        if ua_bot_detected:
+            classification = "BOT"
+            decision_action = "BLOCK"
+            reason = f"Authoritative automated User-Agent signature recognized: '{user_agent[:60]}' — policy block enacted."
+        elif has_robotic_mouse and rapid_api_bursts > 0:
+            classification = "BOT"
+            decision_action = "BLOCK"
+            reason = f"Correlated multimodal automation: robotic pointer kinematics combined with {rapid_api_bursts} rapid API burst(s)."
+        elif (total_events < 5 or cross_disc >= 0.70) and (rapid_api_bursts > 0 or burst_250 >= 2 or (total_api_calls >= 3 and api_score >= 0.40)):
+            classification = "BOT"
+            decision_action = "BLOCK" if integrity_score >= 0.70 else "CHALLENGE"
+            if rapid_api_bursts > 0:
+                reason = f"Repeated rapid API requests ({rapid_api_bursts} burst(s) <100ms) without corresponding browser telemetry."
+            elif burst_250 >= 2:
+                reason = f"High API burst frequency ({burst_250} burst(s) <250ms) without corresponding browser telemetry."
+            else:
+                reason = f"Repeated automated API requests ({total_api_calls} calls, anomaly: {api_score:.2f}) without corresponding browser telemetry."
+        elif total_events < 5:
+            # Correct Uncertainty Preservation: sessions with <5 UI events lack sufficient behavioral evidence
             classification = "UNCERTAIN"
             decision_action = "CHALLENGE"
-            reason = "Insufficient interaction telemetry (<5 events) — uncertainty preserved."
-        elif (
-            integrity_score >= 0.70
-            or ua_bot_detected
-            or (has_robotic_mouse and rapid_api_bursts > 0)
-            or (total_api_calls >= 3 and total_events < 5)
-        ):
+            if total_api_calls == 0:
+                reason = "Insufficient interaction telemetry (<5 events) — uncertainty preserved."
+            elif total_api_calls <= 2:
+                reason = f"API-only activity with insufficient evidence ({total_events} UI event(s), {total_api_calls} API call(s)) — uncertainty preserved."
+            else:
+                reason = f"Decoupled API activity without sufficient browser telemetry ({total_events} UI event(s), {total_api_calls} API call(s)) — uncertainty preserved."
+        elif integrity_score >= 0.70:
             classification = "BOT"
-            decision_action = "BLOCK" if integrity_score >= 0.70 or ua_bot_detected else "CHALLENGE"
-            reason = f"Automated behavior detected: multi-signal integrity score ({integrity_score:.3f}) with confirmed automation patterns."
+            decision_action = "BLOCK"
+            reason = f"Automated behavior detected: elevated multi-signal integrity score ({integrity_score:.3f}) exceeding risk threshold."
         elif integrity_score >= 0.35:
             classification = "UNCERTAIN"
             decision_action = "CHALLENGE"
