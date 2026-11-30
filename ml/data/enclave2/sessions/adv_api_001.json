@@ -1,0 +1,146 @@
+{
+  "session_id": "adv_api_001",
+  "metadata": {
+    "profile_type": "headless_api_only",
+    "session_id": "adv_api_001",
+    "generator_seed": 401,
+    "scenario_parameters": {
+      "num_api_calls": 11,
+      "request_intervals_ms": [
+        45,
+        85,
+        70,
+        110,
+        85,
+        85,
+        70,
+        55,
+        70,
+        240,
+        85
+      ],
+      "mean_interval_ms": 90.9,
+      "has_mouse": false,
+      "has_keystrokes": false,
+      "has_scroll": false
+    },
+    "targeted_features": [
+      "has_mouse_movement",
+      "has_keystrokes",
+      "has_scroll"
+    ]
+  },
+  "event_count": 11,
+  "events": [
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000000,
+      "event_data": {
+        "path": "/api/v1/auth/token",
+        "referrer": "",
+        "dwell_time_ms": 0,
+        "sequence_number": 1
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000045,
+      "event_data": {
+        "path": "/api/v1/catalog/items",
+        "referrer": "/api/v1/auth/token",
+        "dwell_time_ms": 0,
+        "sequence_number": 2
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000130,
+      "event_data": {
+        "path": "/api/v1/catalog/items?category=deals",
+        "referrer": "/api/v1/catalog/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 3
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000200,
+      "event_data": {
+        "path": "/api/v1/catalog/items?id=1042",
+        "referrer": "/api/v1/catalog/items?category=deals",
+        "dwell_time_ms": 0,
+        "sequence_number": 4
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000310,
+      "event_data": {
+        "path": "/api/v1/cart/items",
+        "referrer": "/api/v1/catalog/items?id=1042",
+        "dwell_time_ms": 0,
+        "sequence_number": 5
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000395,
+      "event_data": {
+        "path": "/api/v1/checkout/shipping-rates",
+        "referrer": "/api/v1/cart/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 6
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000480,
+      "event_data": {
+        "path": "/api/v1/checkout/validate",
+        "referrer": "/api/v1/checkout/shipping-rates",
+        "dwell_time_ms": 0,
+        "sequence_number": 7
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000550,
+      "event_data": {
+        "path": "/api/v1/auth/token",
+        "referrer": "/api/v1/checkout/validate",
+        "dwell_time_ms": 0,
+        "sequence_number": 8
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000605,
+      "event_data": {
+        "path": "/api/v1/catalog/items",
+        "referrer": "/api/v1/auth/token",
+        "dwell_time_ms": 0,
+        "sequence_number": 9
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000675,
+      "event_data": {
+        "path": "/api/v1/catalog/items?category=deals",
+        "referrer": "/api/v1/catalog/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 10
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000915,
+      "event_data": {
+        "path": "/api/v1/catalog/items?id=1042",
+        "referrer": "/api/v1/catalog/items?category=deals",
+        "dwell_time_ms": 0,
+        "sequence_number": 11
+      }
+    }
+  ]
+}

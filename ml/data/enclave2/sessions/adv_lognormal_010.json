@@ -1,0 +1,1500 @@
+{
+  "session_id": "adv_lognormal_010",
+  "metadata": {
+    "profile_type": "lognormal_pausing",
+    "session_id": "adv_lognormal_010",
+    "generator_seed": 210,
+    "scenario_parameters": {
+      "lognormal_mu": 6.8,
+      "lognormal_sigma": 0.75,
+      "num_pauses": 6,
+      "pauses_ms": [
+        416.7,
+        597.7,
+        1367.4,
+        2441.2,
+        722.8,
+        1484.5
+      ],
+      "mean_pause_ms": 1171.7
+    },
+    "targeted_features": [
+      "mouse_mean_pause_ms",
+      "mean_click_interval_ms",
+      "std_click_interval_ms"
+    ]
+  },
+  "event_count": 107,
+  "events": [
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000000,
+      "event_data": {
+        "path": "/checkout/review",
+        "referrer": "/cart",
+        "dwell_time_ms": 0,
+        "sequence_number": 1
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000426,
+      "event_data": {
+        "x": 200.8,
+        "y": 268.9,
+        "distance_px": 54.7,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1953.51,
+        "acceleration_px_s2": 59053.79,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000461,
+      "event_data": {
+        "x": 249.1,
+        "y": 293.0,
+        "distance_px": 54.7,
+        "time_delta_ms": 35,
+        "velocity_px_s": 1562.8,
+        "acceleration_px_s2": -11162.89,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000497,
+      "event_data": {
+        "x": 297.7,
+        "y": 314.8,
+        "distance_px": 54.7,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1519.39,
+        "acceleration_px_s2": -1205.87,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000531,
+      "event_data": {
+        "x": 347.2,
+        "y": 339.7,
+        "distance_px": 54.7,
+        "time_delta_ms": 34,
+        "velocity_px_s": 1608.77,
+        "acceleration_px_s2": 2628.71,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000560,
+      "event_data": {
+        "x": 397.3,
+        "y": 363.9,
+        "distance_px": 54.7,
+        "time_delta_ms": 29,
+        "velocity_px_s": 1886.14,
+        "acceleration_px_s2": 9564.62,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000592,
+      "event_data": {
+        "x": 447.4,
+        "y": 388.5,
+        "distance_px": 54.7,
+        "time_delta_ms": 32,
+        "velocity_px_s": 1709.32,
+        "acceleration_px_s2": -5525.81,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000621,
+      "event_data": {
+        "x": 495.0,
+        "y": 415.4,
+        "distance_px": 54.7,
+        "time_delta_ms": 29,
+        "velocity_px_s": 1886.14,
+        "acceleration_px_s2": 6097.45,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000649,
+      "event_data": {
+        "x": 543.4,
+        "y": 441.3,
+        "distance_px": 54.7,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1953.51,
+        "acceleration_px_s2": 2405.8,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000681,
+      "event_data": {
+        "x": 590.4,
+        "y": 463.2,
+        "distance_px": 54.7,
+        "time_delta_ms": 32,
+        "velocity_px_s": 1709.32,
+        "acceleration_px_s2": -7630.88,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000709,
+      "event_data": {
+        "x": 639.1,
+        "y": 487.6,
+        "distance_px": 54.7,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1953.51,
+        "acceleration_px_s2": 8721.01,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000744,
+      "event_data": {
+        "x": 687.9,
+        "y": 513.2,
+        "distance_px": 54.7,
+        "time_delta_ms": 35,
+        "velocity_px_s": 1562.8,
+        "acceleration_px_s2": -11162.89,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000774,
+      "event_data": {
+        "x": 739.0,
+        "y": 537.7,
+        "distance_px": 54.7,
+        "time_delta_ms": 30,
+        "velocity_px_s": 1823.27,
+        "acceleration_px_s2": 8682.25,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000810,
+      "event_data": {
+        "x": 786.8,
+        "y": 561.4,
+        "distance_px": 54.7,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1519.39,
+        "acceleration_px_s2": -8441.08,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000841,
+      "event_data": {
+        "x": 839.3,
+        "y": 584.7,
+        "distance_px": 54.7,
+        "time_delta_ms": 31,
+        "velocity_px_s": 1764.46,
+        "acceleration_px_s2": 7905.27,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000877,
+      "event_data": {
+        "x": 888.7,
+        "y": 606.6,
+        "distance_px": 54.7,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1519.39,
+        "acceleration_px_s2": -6807.32,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000907,
+      "event_data": {
+        "x": 938.7,
+        "y": 632.3,
+        "distance_px": 54.7,
+        "time_delta_ms": 30,
+        "velocity_px_s": 1823.27,
+        "acceleration_px_s2": 10129.29,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000000937,
+      "event_data": {
+        "x": 986.5,
+        "y": 657.7,
+        "distance_px": 54.7,
+        "time_delta_ms": 30,
+        "velocity_px_s": 1823.27,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 26.8,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001353,
+      "event_data": {
+        "x": 986.5,
+        "y": 657.7,
+        "distance_px": 0.0,
+        "time_delta_ms": 416.7,
+        "velocity_px_s": 0.0,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 0.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_click",
+      "client_timestamp": 1700000001393,
+      "event_data": {
+        "x": 986.5,
+        "y": 657.7,
+        "target_tag": "BUTTON",
+        "button": 0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001426,
+      "event_data": {
+        "x": 957.1,
+        "y": 620.7,
+        "distance_px": 46.62,
+        "time_delta_ms": 33,
+        "velocity_px_s": 1412.74,
+        "acceleration_px_s2": 33719.46,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001460,
+      "event_data": {
+        "x": 930.9,
+        "y": 587.7,
+        "distance_px": 46.62,
+        "time_delta_ms": 34,
+        "velocity_px_s": 1371.19,
+        "acceleration_px_s2": -1222.1,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001495,
+      "event_data": {
+        "x": 904.2,
+        "y": 550.9,
+        "distance_px": 46.62,
+        "time_delta_ms": 35,
+        "velocity_px_s": 1332.01,
+        "acceleration_px_s2": -1119.34,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001523,
+      "event_data": {
+        "x": 875.6,
+        "y": 511.5,
+        "distance_px": 46.62,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1665.02,
+        "acceleration_px_s2": 11892.98,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001551,
+      "event_data": {
+        "x": 847.4,
+        "y": 472.9,
+        "distance_px": 46.62,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1665.02,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001583,
+      "event_data": {
+        "x": 819.9,
+        "y": 434.8,
+        "distance_px": 46.62,
+        "time_delta_ms": 32,
+        "velocity_px_s": 1456.89,
+        "acceleration_px_s2": -6503.98,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001612,
+      "event_data": {
+        "x": 790.9,
+        "y": 396.3,
+        "distance_px": 46.62,
+        "time_delta_ms": 29,
+        "velocity_px_s": 1607.6,
+        "acceleration_px_s2": 5196.99,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001642,
+      "event_data": {
+        "x": 764.9,
+        "y": 360.0,
+        "distance_px": 46.62,
+        "time_delta_ms": 30,
+        "velocity_px_s": 1554.02,
+        "acceleration_px_s2": -1786.23,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001677,
+      "event_data": {
+        "x": 740.3,
+        "y": 320.9,
+        "distance_px": 46.62,
+        "time_delta_ms": 35,
+        "velocity_px_s": 1332.01,
+        "acceleration_px_s2": -6342.92,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001713,
+      "event_data": {
+        "x": 710.6,
+        "y": 282.9,
+        "distance_px": 46.62,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1295.01,
+        "acceleration_px_s2": -1027.79,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001741,
+      "event_data": {
+        "x": 682.0,
+        "y": 245.9,
+        "distance_px": 46.62,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1665.02,
+        "acceleration_px_s2": 13214.43,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001769,
+      "event_data": {
+        "x": 654.0,
+        "y": 207.6,
+        "distance_px": 46.62,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1665.02,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000001802,
+      "event_data": {
+        "x": 624.3,
+        "y": 172.7,
+        "distance_px": 46.62,
+        "time_delta_ms": 33,
+        "velocity_px_s": 1412.74,
+        "acceleration_px_s2": -7644.71,
+        "angle_degrees": -128.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002399,
+      "event_data": {
+        "x": 624.3,
+        "y": 172.7,
+        "distance_px": 0.0,
+        "time_delta_ms": 597.7,
+        "velocity_px_s": 0.0,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 0.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_click",
+      "client_timestamp": 1700000002439,
+      "event_data": {
+        "x": 624.3,
+        "y": 172.7,
+        "target_tag": "BUTTON",
+        "button": 0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002475,
+      "event_data": {
+        "x": 637.7,
+        "y": 181.8,
+        "distance_px": 16.46,
+        "time_delta_ms": 36,
+        "velocity_px_s": 457.33,
+        "acceleration_px_s2": 4370.21,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002510,
+      "event_data": {
+        "x": 653.7,
+        "y": 194.4,
+        "distance_px": 16.46,
+        "time_delta_ms": 35,
+        "velocity_px_s": 470.39,
+        "acceleration_px_s2": 373.33,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002541,
+      "event_data": {
+        "x": 666.2,
+        "y": 204.5,
+        "distance_px": 16.46,
+        "time_delta_ms": 31,
+        "velocity_px_s": 531.09,
+        "acceleration_px_s2": 1957.94,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002575,
+      "event_data": {
+        "x": 678.7,
+        "y": 216.3,
+        "distance_px": 16.46,
+        "time_delta_ms": 34,
+        "velocity_px_s": 484.23,
+        "acceleration_px_s2": -1378.26,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002610,
+      "event_data": {
+        "x": 695.0,
+        "y": 228.6,
+        "distance_px": 16.46,
+        "time_delta_ms": 35,
+        "velocity_px_s": 470.39,
+        "acceleration_px_s2": -395.29,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002643,
+      "event_data": {
+        "x": 706.9,
+        "y": 240.7,
+        "distance_px": 16.46,
+        "time_delta_ms": 33,
+        "velocity_px_s": 498.9,
+        "acceleration_px_s2": 863.9,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002678,
+      "event_data": {
+        "x": 720.1,
+        "y": 250.9,
+        "distance_px": 16.46,
+        "time_delta_ms": 35,
+        "velocity_px_s": 470.39,
+        "acceleration_px_s2": -814.54,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002706,
+      "event_data": {
+        "x": 733.7,
+        "y": 261.4,
+        "distance_px": 16.46,
+        "time_delta_ms": 28,
+        "velocity_px_s": 587.99,
+        "acceleration_px_s2": 4199.95,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002741,
+      "event_data": {
+        "x": 747.9,
+        "y": 271.4,
+        "distance_px": 16.46,
+        "time_delta_ms": 35,
+        "velocity_px_s": 470.39,
+        "acceleration_px_s2": -3359.96,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002775,
+      "event_data": {
+        "x": 760.8,
+        "y": 281.1,
+        "distance_px": 16.46,
+        "time_delta_ms": 34,
+        "velocity_px_s": 484.23,
+        "acceleration_px_s2": 406.92,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002810,
+      "event_data": {
+        "x": 774.1,
+        "y": 289.0,
+        "distance_px": 16.46,
+        "time_delta_ms": 35,
+        "velocity_px_s": 470.39,
+        "acceleration_px_s2": -395.29,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002845,
+      "event_data": {
+        "x": 785.3,
+        "y": 298.3,
+        "distance_px": 16.46,
+        "time_delta_ms": 35,
+        "velocity_px_s": 470.39,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002878,
+      "event_data": {
+        "x": 798.4,
+        "y": 310.1,
+        "distance_px": 16.46,
+        "time_delta_ms": 33,
+        "velocity_px_s": 498.9,
+        "acceleration_px_s2": 863.9,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002907,
+      "event_data": {
+        "x": 809.4,
+        "y": 320.3,
+        "distance_px": 16.46,
+        "time_delta_ms": 29,
+        "velocity_px_s": 567.72,
+        "acceleration_px_s2": 2372.9,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002941,
+      "event_data": {
+        "x": 824.5,
+        "y": 330.7,
+        "distance_px": 16.46,
+        "time_delta_ms": 34,
+        "velocity_px_s": 484.23,
+        "acceleration_px_s2": -2455.52,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000002973,
+      "event_data": {
+        "x": 838.6,
+        "y": 338.5,
+        "distance_px": 16.46,
+        "time_delta_ms": 32,
+        "velocity_px_s": 514.49,
+        "acceleration_px_s2": 945.76,
+        "angle_degrees": 36.9,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004340,
+      "event_data": {
+        "x": 838.6,
+        "y": 338.5,
+        "distance_px": 0.0,
+        "time_delta_ms": 1367.4,
+        "velocity_px_s": 0.0,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 0.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_click",
+      "client_timestamp": 1700000004380,
+      "event_data": {
+        "x": 838.6,
+        "y": 338.5,
+        "target_tag": "BUTTON",
+        "button": 0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004413,
+      "event_data": {
+        "x": 796.1,
+        "y": 340.2,
+        "distance_px": 40.43,
+        "time_delta_ms": 33,
+        "velocity_px_s": 1225.28,
+        "acceleration_px_s2": 28038.9,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004449,
+      "event_data": {
+        "x": 754.0,
+        "y": 342.5,
+        "distance_px": 40.43,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1123.18,
+        "acceleration_px_s2": -2836.31,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004480,
+      "event_data": {
+        "x": 712.8,
+        "y": 343.6,
+        "distance_px": 40.43,
+        "time_delta_ms": 31,
+        "velocity_px_s": 1304.33,
+        "acceleration_px_s2": 5843.79,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004514,
+      "event_data": {
+        "x": 671.8,
+        "y": 343.7,
+        "distance_px": 40.43,
+        "time_delta_ms": 34,
+        "velocity_px_s": 1189.25,
+        "acceleration_px_s2": -3384.95,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004550,
+      "event_data": {
+        "x": 631.5,
+        "y": 347.4,
+        "distance_px": 40.43,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1123.18,
+        "acceleration_px_s2": -1835.26,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004584,
+      "event_data": {
+        "x": 591.3,
+        "y": 347.6,
+        "distance_px": 40.43,
+        "time_delta_ms": 34,
+        "velocity_px_s": 1189.25,
+        "acceleration_px_s2": 1943.21,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004613,
+      "event_data": {
+        "x": 549.9,
+        "y": 345.9,
+        "distance_px": 40.43,
+        "time_delta_ms": 29,
+        "velocity_px_s": 1394.29,
+        "acceleration_px_s2": 7070.43,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004648,
+      "event_data": {
+        "x": 509.1,
+        "y": 347.6,
+        "distance_px": 40.43,
+        "time_delta_ms": 35,
+        "velocity_px_s": 1155.27,
+        "acceleration_px_s2": -6829.17,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004683,
+      "event_data": {
+        "x": 469.4,
+        "y": 349.6,
+        "distance_px": 40.43,
+        "time_delta_ms": 35,
+        "velocity_px_s": 1155.27,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004715,
+      "event_data": {
+        "x": 425.8,
+        "y": 347.7,
+        "distance_px": 40.43,
+        "time_delta_ms": 32,
+        "velocity_px_s": 1263.57,
+        "acceleration_px_s2": 3384.57,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004751,
+      "event_data": {
+        "x": 386.0,
+        "y": 349.0,
+        "distance_px": 40.43,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1123.18,
+        "acceleration_px_s2": -3899.92,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004780,
+      "event_data": {
+        "x": 346.4,
+        "y": 351.4,
+        "distance_px": 40.43,
+        "time_delta_ms": 29,
+        "velocity_px_s": 1394.29,
+        "acceleration_px_s2": 9348.68,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004808,
+      "event_data": {
+        "x": 305.1,
+        "y": 351.1,
+        "distance_px": 40.43,
+        "time_delta_ms": 28,
+        "velocity_px_s": 1444.08,
+        "acceleration_px_s2": 1778.43,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004844,
+      "event_data": {
+        "x": 263.4,
+        "y": 352.9,
+        "distance_px": 40.43,
+        "time_delta_ms": 36,
+        "velocity_px_s": 1123.18,
+        "acceleration_px_s2": -8914.1,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004873,
+      "event_data": {
+        "x": 221.2,
+        "y": 354.1,
+        "distance_px": 40.43,
+        "time_delta_ms": 29,
+        "velocity_px_s": 1394.29,
+        "acceleration_px_s2": 9348.68,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004905,
+      "event_data": {
+        "x": 180.3,
+        "y": 355.7,
+        "distance_px": 40.43,
+        "time_delta_ms": 32,
+        "velocity_px_s": 1263.57,
+        "acceleration_px_s2": -4084.83,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000004937,
+      "event_data": {
+        "x": 137.5,
+        "y": 356.6,
+        "distance_px": 40.43,
+        "time_delta_ms": 32,
+        "velocity_px_s": 1263.57,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 178.3,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007378,
+      "event_data": {
+        "x": 137.5,
+        "y": 356.6,
+        "distance_px": 0.0,
+        "time_delta_ms": 2441.2,
+        "velocity_px_s": 0.0,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 0.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_click",
+      "client_timestamp": 1700000007418,
+      "event_data": {
+        "x": 137.5,
+        "y": 356.6,
+        "target_tag": "BUTTON",
+        "button": 0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007452,
+      "event_data": {
+        "x": 152.1,
+        "y": 350.5,
+        "distance_px": 15.95,
+        "time_delta_ms": 34,
+        "velocity_px_s": 469.18,
+        "acceleration_px_s2": 4975.96,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007485,
+      "event_data": {
+        "x": 168.3,
+        "y": 342.5,
+        "distance_px": 15.95,
+        "time_delta_ms": 33,
+        "velocity_px_s": 483.4,
+        "acceleration_px_s2": 430.84,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007519,
+      "event_data": {
+        "x": 185.9,
+        "y": 336.5,
+        "distance_px": 15.95,
+        "time_delta_ms": 34,
+        "velocity_px_s": 469.18,
+        "acceleration_px_s2": -418.17,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007553,
+      "event_data": {
+        "x": 203.7,
+        "y": 331.1,
+        "distance_px": 15.95,
+        "time_delta_ms": 34,
+        "velocity_px_s": 469.18,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007581,
+      "event_data": {
+        "x": 217.7,
+        "y": 326.5,
+        "distance_px": 15.95,
+        "time_delta_ms": 28,
+        "velocity_px_s": 569.72,
+        "acceleration_px_s2": 3590.68,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007611,
+      "event_data": {
+        "x": 233.0,
+        "y": 321.4,
+        "distance_px": 15.95,
+        "time_delta_ms": 30,
+        "velocity_px_s": 531.74,
+        "acceleration_px_s2": -1266.05,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007640,
+      "event_data": {
+        "x": 248.6,
+        "y": 315.0,
+        "distance_px": 15.95,
+        "time_delta_ms": 29,
+        "velocity_px_s": 550.08,
+        "acceleration_px_s2": 632.27,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007668,
+      "event_data": {
+        "x": 261.9,
+        "y": 309.4,
+        "distance_px": 15.95,
+        "time_delta_ms": 28,
+        "velocity_px_s": 569.72,
+        "acceleration_px_s2": 701.63,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007699,
+      "event_data": {
+        "x": 276.3,
+        "y": 303.7,
+        "distance_px": 15.95,
+        "time_delta_ms": 31,
+        "velocity_px_s": 514.59,
+        "acceleration_px_s2": -1778.53,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007728,
+      "event_data": {
+        "x": 292.3,
+        "y": 298.8,
+        "distance_px": 15.95,
+        "time_delta_ms": 29,
+        "velocity_px_s": 550.08,
+        "acceleration_px_s2": 1223.75,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007758,
+      "event_data": {
+        "x": 305.6,
+        "y": 294.0,
+        "distance_px": 15.95,
+        "time_delta_ms": 30,
+        "velocity_px_s": 531.74,
+        "acceleration_px_s2": -611.2,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007789,
+      "event_data": {
+        "x": 320.7,
+        "y": 289.2,
+        "distance_px": 15.95,
+        "time_delta_ms": 31,
+        "velocity_px_s": 514.59,
+        "acceleration_px_s2": -553.32,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007823,
+      "event_data": {
+        "x": 335.9,
+        "y": 280.2,
+        "distance_px": 15.95,
+        "time_delta_ms": 34,
+        "velocity_px_s": 469.18,
+        "acceleration_px_s2": -1335.43,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000007855,
+      "event_data": {
+        "x": 349.5,
+        "y": 274.2,
+        "distance_px": 15.95,
+        "time_delta_ms": 32,
+        "velocity_px_s": 498.51,
+        "acceleration_px_s2": 916.37,
+        "angle_degrees": -21.1,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008577,
+      "event_data": {
+        "x": 349.5,
+        "y": 274.2,
+        "distance_px": 0.0,
+        "time_delta_ms": 722.8,
+        "velocity_px_s": 0.0,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 0.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_click",
+      "client_timestamp": 1700000008617,
+      "event_data": {
+        "x": 349.5,
+        "y": 274.2,
+        "target_tag": "BUTTON",
+        "button": 0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008647,
+      "event_data": {
+        "x": 340.8,
+        "y": 280.1,
+        "distance_px": 11.03,
+        "time_delta_ms": 30,
+        "velocity_px_s": 367.78,
+        "acceleration_px_s2": 2259.46,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008675,
+      "event_data": {
+        "x": 329.5,
+        "y": 283.6,
+        "distance_px": 11.03,
+        "time_delta_ms": 28,
+        "velocity_px_s": 394.05,
+        "acceleration_px_s2": 938.22,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008703,
+      "event_data": {
+        "x": 317.9,
+        "y": 281.5,
+        "distance_px": 11.03,
+        "time_delta_ms": 28,
+        "velocity_px_s": 394.05,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008739,
+      "event_data": {
+        "x": 305.2,
+        "y": 285.3,
+        "distance_px": 11.03,
+        "time_delta_ms": 36,
+        "velocity_px_s": 306.49,
+        "acceleration_px_s2": -2432.43,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008768,
+      "event_data": {
+        "x": 292.5,
+        "y": 287.4,
+        "distance_px": 11.03,
+        "time_delta_ms": 29,
+        "velocity_px_s": 380.47,
+        "acceleration_px_s2": 2551.02,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008796,
+      "event_data": {
+        "x": 283.0,
+        "y": 289.9,
+        "distance_px": 11.03,
+        "time_delta_ms": 28,
+        "velocity_px_s": 394.05,
+        "acceleration_px_s2": 485.29,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008830,
+      "event_data": {
+        "x": 271.4,
+        "y": 294.8,
+        "distance_px": 11.03,
+        "time_delta_ms": 34,
+        "velocity_px_s": 324.52,
+        "acceleration_px_s2": -2045.26,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008860,
+      "event_data": {
+        "x": 258.7,
+        "y": 301.1,
+        "distance_px": 11.03,
+        "time_delta_ms": 30,
+        "velocity_px_s": 367.78,
+        "acceleration_px_s2": 1442.29,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008896,
+      "event_data": {
+        "x": 248.9,
+        "y": 299.5,
+        "distance_px": 11.03,
+        "time_delta_ms": 36,
+        "velocity_px_s": 306.49,
+        "acceleration_px_s2": -1702.7,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008927,
+      "event_data": {
+        "x": 240.0,
+        "y": 302.7,
+        "distance_px": 11.03,
+        "time_delta_ms": 31,
+        "velocity_px_s": 355.92,
+        "acceleration_px_s2": 1594.62,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008963,
+      "event_data": {
+        "x": 229.2,
+        "y": 306.8,
+        "distance_px": 11.03,
+        "time_delta_ms": 36,
+        "velocity_px_s": 306.49,
+        "acceleration_px_s2": -1373.15,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000008995,
+      "event_data": {
+        "x": 215.3,
+        "y": 309.3,
+        "distance_px": 11.03,
+        "time_delta_ms": 32,
+        "velocity_px_s": 344.8,
+        "acceleration_px_s2": 1197.21,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000009029,
+      "event_data": {
+        "x": 204.4,
+        "y": 313.6,
+        "distance_px": 11.03,
+        "time_delta_ms": 34,
+        "velocity_px_s": 324.52,
+        "acceleration_px_s2": -596.54,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000009061,
+      "event_data": {
+        "x": 195.0,
+        "y": 317.1,
+        "distance_px": 11.03,
+        "time_delta_ms": 32,
+        "velocity_px_s": 344.8,
+        "acceleration_px_s2": 633.82,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000009090,
+      "event_data": {
+        "x": 183.0,
+        "y": 321.0,
+        "distance_px": 11.03,
+        "time_delta_ms": 29,
+        "velocity_px_s": 380.47,
+        "acceleration_px_s2": 1229.95,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000009125,
+      "event_data": {
+        "x": 170.1,
+        "y": 322.7,
+        "distance_px": 11.03,
+        "time_delta_ms": 35,
+        "velocity_px_s": 315.24,
+        "acceleration_px_s2": -1863.51,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000009157,
+      "event_data": {
+        "x": 160.3,
+        "y": 326.5,
+        "distance_px": 11.03,
+        "time_delta_ms": 32,
+        "velocity_px_s": 344.8,
+        "acceleration_px_s2": 923.56,
+        "angle_degrees": 163.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_move",
+      "client_timestamp": 1700000010641,
+      "event_data": {
+        "x": 160.3,
+        "y": 326.5,
+        "distance_px": 0.0,
+        "time_delta_ms": 1484.5,
+        "velocity_px_s": 0.0,
+        "acceleration_px_s2": 0.0,
+        "angle_degrees": 0.0,
+        "direction_change_deg": 0.0
+      }
+    },
+    {
+      "event_type": "mouse_click",
+      "client_timestamp": 1700000010681,
+      "event_data": {
+        "x": 160.3,
+        "y": 326.5,
+        "target_tag": "BUTTON",
+        "button": 0
+      }
+    }
+  ]
+}

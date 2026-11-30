@@ -1,0 +1,454 @@
+{
+  "evaluation_timestamp_utc": "2026-11-30T10:47:30.487791+00:00",
+  "benchmark": {
+    "enclave": "Enclave 2 (Adversarial Synthetic Profiles)",
+    "features_csv": "ml/data/enclave2/adversarial_features.csv",
+    "metadata_csv": "ml/data/enclave2/adversarial_metadata.csv",
+    "total_adversarial_sessions": 40,
+    "profiles_evaluated": [
+      "fast_fitts_law",
+      "headless_api_only",
+      "lognormal_pausing",
+      "multi_segment_spline"
+    ],
+    "sessions_per_profile": 10
+  },
+  "frozen_models_provenance": {
+    "creation_timestamp_utc": "2026-11-30T10:47:30.354348+00:00",
+    "baseline_training_data": {
+      "features_csv": "ml/data/features.csv",
+      "metadata_csv": "ml/data/metadata.csv",
+      "total_baseline_sessions": 53,
+      "human_sessions": 23,
+      "automated_sessions": 30
+    },
+    "feature_schema": {
+      "feature_count": 18,
+      "ordered_features": [
+        "mouse_path_straightness",
+        "mouse_mean_direction_change",
+        "mouse_direction_change_rate",
+        "mouse_std_velocity",
+        "mouse_std_acceleration",
+        "mouse_mean_pause_ms",
+        "mean_click_interval_ms",
+        "std_click_interval_ms",
+        "button_click_ratio",
+        "link_click_ratio",
+        "input_click_ratio",
+        "mean_scroll_velocity",
+        "upward_scroll_ratio",
+        "mean_dwell_ms",
+        "mean_flight_ms",
+        "has_mouse_movement",
+        "has_keystrokes",
+        "has_scroll"
+      ]
+    },
+    "artifacts": {
+      "preprocessor": {
+        "file": "ml/models/candidate_models\\candidate_preprocessor.joblib",
+        "sha256": "34AB7230AB6ED819B73D32100B4623BFFB49B54A8AC2A915040D3E69D3A881A9"
+      },
+      "elasticnet": {
+        "file": "ml/models/candidate_models\\candidate_elasticnet.joblib",
+        "sha256": "5809D4E73BA70E5D0134C8E0031187F34BCEB587E286E663CAFA9A904D397D79",
+        "model_type": "LogisticRegression(solver='saga', l1_ratio=0.5, C=1.0)",
+        "intercept": 0.537931757202191
+      },
+      "random_forest": {
+        "file": "ml/models/candidate_models\\candidate_random_forest.joblib",
+        "sha256": "8D52157CBBB8FF71255C543F74B5CDF2014DD9457C1A40A22191CB0FEEAAEE76",
+        "model_type": "RandomForestClassifier(n_estimators=50, max_depth=2, min_samples_leaf=3)"
+      }
+    }
+  },
+  "evaluation_results": {
+    "elasticnet_logistic_regression": {
+      "overall_enclave2": {
+        "session_count": 40,
+        "confusion_matrix": {
+          "tp": 23,
+          "fn": 17,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.575,
+        "evasion_rate_fnr": 0.425,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.0077,
+          "mean": 0.4955,
+          "median": 0.6313,
+          "max": 0.9021
+        },
+        "uncertain_predictions_count": 1,
+        "feature_attribution": {
+          "top_detection_features": [
+            {
+              "feature": "mouse_std_acceleration",
+              "weight": -0.6615,
+              "mean_z": -0.5592,
+              "mean_contribution": 0.3699
+            },
+            {
+              "feature": "mouse_std_velocity",
+              "weight": -0.7084,
+              "mean_z": -0.233,
+              "mean_contribution": 0.1651
+            },
+            {
+              "feature": "upward_scroll_ratio",
+              "weight": -0.4298,
+              "mean_z": -0.187,
+              "mean_contribution": 0.0804
+            },
+            {
+              "feature": "mouse_mean_pause_ms",
+              "weight": -0.1564,
+              "mean_z": -0.1902,
+              "mean_contribution": 0.0297
+            }
+          ],
+          "top_evasion_features": [
+            {
+              "feature": "mouse_mean_direction_change",
+              "weight": -0.8763,
+              "mean_z": 0.7019,
+              "mean_contribution": -0.6151
+            },
+            {
+              "feature": "mouse_path_straightness",
+              "weight": 0.9741,
+              "mean_z": -0.4111,
+              "mean_contribution": -0.4004
+            },
+            {
+              "feature": "mouse_direction_change_rate",
+              "weight": -0.3816,
+              "mean_z": 0.6247,
+              "mean_contribution": -0.2384
+            },
+            {
+              "feature": "mean_scroll_velocity",
+              "weight": 0.3351,
+              "mean_z": -0.6149,
+              "mean_contribution": -0.206
+            }
+          ]
+        }
+      },
+      "fast_fitts_law": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 0,
+          "fn": 10,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.0,
+        "evasion_rate_fnr": 1.0,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.0941,
+          "mean": 0.2496,
+          "median": 0.2123,
+          "max": 0.415
+        },
+        "uncertain_predictions_count": 1,
+        "feature_attribution": {
+          "top_detection_features": [
+            {
+              "feature": "mouse_std_acceleration",
+              "weight": -0.6615,
+              "mean_z": -0.6138,
+              "mean_contribution": 0.406
+            },
+            {
+              "feature": "mouse_mean_direction_change",
+              "weight": -0.8763,
+              "mean_z": -0.3014,
+              "mean_contribution": 0.2641
+            },
+            {
+              "feature": "mouse_mean_pause_ms",
+              "weight": -0.1564,
+              "mean_z": -0.3076,
+              "mean_contribution": 0.0481
+            }
+          ],
+          "top_evasion_features": [
+            {
+              "feature": "mouse_direction_change_rate",
+              "weight": -0.3816,
+              "mean_z": 4.2546,
+              "mean_contribution": -1.6237
+            },
+            {
+              "feature": "mouse_path_straightness",
+              "weight": 0.9741,
+              "mean_z": -0.793,
+              "mean_contribution": -0.7725
+            },
+            {
+              "feature": "mouse_std_velocity",
+              "weight": -0.7084,
+              "mean_z": 0.0521,
+              "mean_contribution": -0.0369
+            }
+          ]
+        }
+      },
+      "headless_api_only": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 10,
+          "fn": 0,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 1.0,
+        "evasion_rate_fnr": 0.0,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.6313,
+          "mean": 0.6313,
+          "median": 0.6313,
+          "max": 0.6313
+        },
+        "uncertain_predictions_count": 0,
+        "feature_attribution": {
+          "top_detection_features": [],
+          "top_evasion_features": []
+        }
+      },
+      "lognormal_pausing": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 10,
+          "fn": 0,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 1.0,
+        "evasion_rate_fnr": 0.0,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.7942,
+          "mean": 0.8608,
+          "median": 0.8551,
+          "max": 0.9021
+        },
+        "uncertain_predictions_count": 0,
+        "feature_attribution": {
+          "top_detection_features": [
+            {
+              "feature": "mouse_mean_direction_change",
+              "weight": -0.8763,
+              "mean_z": -1.3186,
+              "mean_contribution": 1.1555
+            },
+            {
+              "feature": "mouse_direction_change_rate",
+              "weight": -0.3816,
+              "mean_z": -1.2024,
+              "mean_contribution": 0.4589
+            },
+            {
+              "feature": "mouse_std_acceleration",
+              "weight": -0.6615,
+              "mean_z": -0.6352,
+              "mean_contribution": 0.4202
+            },
+            {
+              "feature": "mouse_std_velocity",
+              "weight": -0.7084,
+              "mean_z": -0.1829,
+              "mean_contribution": 0.1296
+            },
+            {
+              "feature": "mouse_mean_pause_ms",
+              "weight": -0.1564,
+              "mean_z": -0.1455,
+              "mean_contribution": 0.0228
+            }
+          ],
+          "top_evasion_features": [
+            {
+              "feature": "mouse_path_straightness",
+              "weight": 0.9741,
+              "mean_z": -0.8989,
+              "mean_contribution": -0.8757
+            }
+          ]
+        }
+      },
+      "multi_segment_spline": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 3,
+          "fn": 7,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.3,
+        "evasion_rate_fnr": 0.7,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.0077,
+          "mean": 0.2402,
+          "median": 0.0291,
+          "max": 0.8842
+        },
+        "uncertain_predictions_count": 0,
+        "feature_attribution": {
+          "top_detection_features": [
+            {
+              "feature": "mouse_std_acceleration",
+              "weight": -0.6615,
+              "mean_z": -0.9877,
+              "mean_contribution": 0.6534
+            },
+            {
+              "feature": "mouse_std_velocity",
+              "weight": -0.7084,
+              "mean_z": -0.8014,
+              "mean_contribution": 0.5677
+            },
+            {
+              "feature": "upward_scroll_ratio",
+              "weight": -0.4298,
+              "mean_z": -0.748,
+              "mean_contribution": 0.3215
+            },
+            {
+              "feature": "mouse_direction_change_rate",
+              "weight": -0.3816,
+              "mean_z": -0.5532,
+              "mean_contribution": 0.2111
+            },
+            {
+              "feature": "mouse_mean_pause_ms",
+              "weight": -0.1564,
+              "mean_z": -0.3076,
+              "mean_contribution": 0.0481
+            }
+          ],
+          "top_evasion_features": [
+            {
+              "feature": "mouse_mean_direction_change",
+              "weight": -0.8763,
+              "mean_z": 4.4275,
+              "mean_contribution": -3.8798
+            },
+            {
+              "feature": "mean_scroll_velocity",
+              "weight": 0.3351,
+              "mean_z": -2.4594,
+              "mean_contribution": -0.8241
+            }
+          ]
+        }
+      }
+    },
+    "constrained_random_forest": {
+      "overall_enclave2": {
+        "session_count": 40,
+        "confusion_matrix": {
+          "tp": 8,
+          "fn": 32,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.2,
+        "evasion_rate_fnr": 0.8,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.1604,
+          "mean": 0.3687,
+          "median": 0.3604,
+          "max": 0.7057
+        },
+        "uncertain_predictions_count": 7,
+        "feature_attribution": {}
+      },
+      "fast_fitts_law": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 0,
+          "fn": 10,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.0,
+        "evasion_rate_fnr": 1.0,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.2604,
+          "mean": 0.3464,
+          "median": 0.3604,
+          "max": 0.3804
+        },
+        "uncertain_predictions_count": 0,
+        "feature_attribution": {}
+      },
+      "headless_api_only": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 0,
+          "fn": 10,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.0,
+        "evasion_rate_fnr": 1.0,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.1604,
+          "mean": 0.1604,
+          "median": 0.1604,
+          "max": 0.1604
+        },
+        "uncertain_predictions_count": 0,
+        "feature_attribution": {}
+      },
+      "lognormal_pausing": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 0,
+          "fn": 10,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.0,
+        "evasion_rate_fnr": 1.0,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.2869,
+          "mean": 0.3709,
+          "median": 0.3269,
+          "max": 0.4869
+        },
+        "uncertain_predictions_count": 4,
+        "feature_attribution": {}
+      },
+      "multi_segment_spline": {
+        "session_count": 10,
+        "confusion_matrix": {
+          "tp": 8,
+          "fn": 2,
+          "fp": 0,
+          "tn": 0
+        },
+        "bot_recall": 0.8,
+        "evasion_rate_fnr": 0.2,
+        "uncalibrated_bot_score_stats": {
+          "min": 0.4457,
+          "mean": 0.5972,
+          "median": 0.6222,
+          "max": 0.7057
+        },
+        "uncertain_predictions_count": 3,
+        "feature_attribution": {}
+      }
+    }
+  },
+  "key_findings": {
+    "profile_a_spline": "Multi-segment B\u00e9zier curves successfully challenge straightness (S ~ 0.57 vs 0.94 baseline). ElasticNet and Random Forest performance depends on residual kinematic and velocity spread.",
+    "profile_b_lognormal": "Log-normal pauses (mean ~1300ms) eliminate the zero-pause baseline signature, causing human-like pause attributions.",
+    "profile_c_fitts": "Ballistic velocity curves (mean std vel ~600 px/s) challenge the low-velocity standard deviation shortcut.",
+    "profile_d_headless_api": "Zero mouse/keyboard/scroll modalities are completely masked (z_i = 0.0). ElasticNet uncalibrated score defaults to intercept (P~0.631), while Random Forest predicts Human (P~0.160), confirming that behavioral ML alone cannot reliably classify API-only sessions without behavioral evidence."
+  },
+  "scientific_notice": "Enclave 2 provides synthetic adversarial stress testing. Evasion or detection on programmatic profiles evaluates feature robustness against synthetic perturbations; it does NOT prove real-world production robustness."
+}

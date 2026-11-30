@@ -1,0 +1,168 @@
+{
+  "session_id": "adv_api_007",
+  "metadata": {
+    "profile_type": "headless_api_only",
+    "session_id": "adv_api_007",
+    "generator_seed": 407,
+    "scenario_parameters": {
+      "num_api_calls": 13,
+      "request_intervals_ms": [
+        45,
+        70,
+        110,
+        85,
+        70,
+        110,
+        240,
+        85,
+        240,
+        110,
+        110,
+        85,
+        45
+      ],
+      "mean_interval_ms": 108.1,
+      "has_mouse": false,
+      "has_keystrokes": false,
+      "has_scroll": false
+    },
+    "targeted_features": [
+      "has_mouse_movement",
+      "has_keystrokes",
+      "has_scroll"
+    ]
+  },
+  "event_count": 13,
+  "events": [
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000000,
+      "event_data": {
+        "path": "/api/v1/auth/token",
+        "referrer": "",
+        "dwell_time_ms": 0,
+        "sequence_number": 1
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000045,
+      "event_data": {
+        "path": "/api/v1/catalog/items",
+        "referrer": "/api/v1/auth/token",
+        "dwell_time_ms": 0,
+        "sequence_number": 2
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000115,
+      "event_data": {
+        "path": "/api/v1/catalog/items?category=deals",
+        "referrer": "/api/v1/catalog/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 3
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000225,
+      "event_data": {
+        "path": "/api/v1/catalog/items?id=1042",
+        "referrer": "/api/v1/catalog/items?category=deals",
+        "dwell_time_ms": 0,
+        "sequence_number": 4
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000310,
+      "event_data": {
+        "path": "/api/v1/cart/items",
+        "referrer": "/api/v1/catalog/items?id=1042",
+        "dwell_time_ms": 0,
+        "sequence_number": 5
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000380,
+      "event_data": {
+        "path": "/api/v1/checkout/shipping-rates",
+        "referrer": "/api/v1/cart/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 6
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000490,
+      "event_data": {
+        "path": "/api/v1/checkout/validate",
+        "referrer": "/api/v1/checkout/shipping-rates",
+        "dwell_time_ms": 0,
+        "sequence_number": 7
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000730,
+      "event_data": {
+        "path": "/api/v1/auth/token",
+        "referrer": "/api/v1/checkout/validate",
+        "dwell_time_ms": 0,
+        "sequence_number": 8
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000000815,
+      "event_data": {
+        "path": "/api/v1/catalog/items",
+        "referrer": "/api/v1/auth/token",
+        "dwell_time_ms": 0,
+        "sequence_number": 9
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000001055,
+      "event_data": {
+        "path": "/api/v1/catalog/items?category=deals",
+        "referrer": "/api/v1/catalog/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 10
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000001165,
+      "event_data": {
+        "path": "/api/v1/catalog/items?id=1042",
+        "referrer": "/api/v1/catalog/items?category=deals",
+        "dwell_time_ms": 0,
+        "sequence_number": 11
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000001275,
+      "event_data": {
+        "path": "/api/v1/cart/items",
+        "referrer": "/api/v1/catalog/items?id=1042",
+        "dwell_time_ms": 0,
+        "sequence_number": 12
+      }
+    },
+    {
+      "event_type": "navigation",
+      "client_timestamp": 1700000001360,
+      "event_data": {
+        "path": "/api/v1/checkout/shipping-rates",
+        "referrer": "/api/v1/cart/items",
+        "dwell_time_ms": 0,
+        "sequence_number": 13
+      }
+    }
+  ]
+}
