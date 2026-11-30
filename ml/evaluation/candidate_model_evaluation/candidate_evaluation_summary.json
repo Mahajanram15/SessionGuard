@@ -1,0 +1,725 @@
+{
+  "evaluation_timestamp_utc": "2026-11-30T10:35:22.096631+00:00",
+  "dataset_provenance": {
+    "features_csv": "ml/data/features.csv",
+    "metadata_csv": "ml/data/metadata.csv",
+    "total_sessions": 53,
+    "human_sessions": 23,
+    "automated_sessions": 30
+  },
+  "candidate_feature_schema": {
+    "feature_count": 18,
+    "ordered_features": [
+      "mouse_path_straightness",
+      "mouse_mean_direction_change",
+      "mouse_direction_change_rate",
+      "mouse_std_velocity",
+      "mouse_std_acceleration",
+      "mouse_mean_pause_ms",
+      "mean_click_interval_ms",
+      "std_click_interval_ms",
+      "button_click_ratio",
+      "link_click_ratio",
+      "input_click_ratio",
+      "mean_scroll_velocity",
+      "upward_scroll_ratio",
+      "mean_dwell_ms",
+      "mean_flight_ms",
+      "has_mouse_movement",
+      "has_keystrokes",
+      "has_scroll"
+    ],
+    "behavioral_feature_count": 15,
+    "indicator_feature_count": 3,
+    "excluded_shortcut_count": 27
+  },
+  "tier1_participant_isolated": {
+    "elasticnet": {
+      "protocol_name": "Tier 1: Participant- and Bot-Seed-Isolated Cross-Validation",
+      "description": "StratifiedGroupKFold (K=5) grouped on participant_id. Evaluates generalizability across unseen human participants and bot seeds.",
+      "model_name": "Candidate ElasticNet Logistic Regression",
+      "model_type": "sklearn.linear_model.LogisticRegression[SAGA, l1_ratio=0.5, C=1.0]",
+      "hyperparameters": {
+        "solver": "saga",
+        "l1_ratio": 0.5,
+        "C": 1.0,
+        "max_iter": 2500
+      },
+      "total_folds": 5,
+      "folds": [
+        {
+          "fold_id": "TIER1_SGKF_FOLD_01",
+          "train_size": 38,
+          "train_human_count": 14,
+          "train_automated_count": 24,
+          "test_size": 15,
+          "test_human_count": 9,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 9,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s46",
+            "bot_var_s51",
+            "p_01"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_02",
+          "train_size": 43,
+          "train_human_count": 19,
+          "train_automated_count": 24,
+          "test_size": 10,
+          "test_human_count": 4,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 4,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s44",
+            "bot_var_s49",
+            "p_02"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_03",
+          "train_size": 43,
+          "train_human_count": 19,
+          "train_automated_count": 24,
+          "test_size": 10,
+          "test_human_count": 4,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 4,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s45",
+            "bot_var_s50",
+            "p_03"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_04",
+          "train_size": 44,
+          "train_human_count": 20,
+          "train_automated_count": 24,
+          "test_size": 9,
+          "test_human_count": 3,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 3,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s47",
+            "p_04"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_05",
+          "train_size": 44,
+          "train_human_count": 20,
+          "train_automated_count": 24,
+          "test_size": 9,
+          "test_human_count": 3,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 3,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s43",
+            "bot_var_s48",
+            "p_05"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        }
+      ],
+      "mean_balanced_accuracy": 1.0,
+      "mean_human_false_positive_rate": 0.0,
+      "mean_bot_recall": 1.0,
+      "mean_precision": 1.0,
+      "mean_macro_f1": 1.0,
+      "generalization_scope_disclaimer": "Tier 1 demonstrates generalizability to unobserved human participants and bot seeds across familiar task workflows. It does NOT evaluate zero-shot workflow transfer to unobserved tasks."
+    },
+    "random_forest": {
+      "protocol_name": "Tier 1: Participant- and Bot-Seed-Isolated Cross-Validation",
+      "description": "StratifiedGroupKFold (K=5) grouped on participant_id. Evaluates generalizability across unseen human participants and bot seeds.",
+      "model_name": "Candidate Constrained Random Forest",
+      "model_type": "sklearn.ensemble.RandomForestClassifier[depth=2, trees=50, leaf=3]",
+      "hyperparameters": {
+        "n_estimators": 50,
+        "max_depth": 2,
+        "max_features": "sqrt",
+        "min_samples_leaf": 3
+      },
+      "total_folds": 5,
+      "folds": [
+        {
+          "fold_id": "TIER1_SGKF_FOLD_01",
+          "train_size": 38,
+          "train_human_count": 14,
+          "train_automated_count": 24,
+          "test_size": 15,
+          "test_human_count": 9,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 9,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s46",
+            "bot_var_s51",
+            "p_01"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_02",
+          "train_size": 43,
+          "train_human_count": 19,
+          "train_automated_count": 24,
+          "test_size": 10,
+          "test_human_count": 4,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 4,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s44",
+            "bot_var_s49",
+            "p_02"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_03",
+          "train_size": 43,
+          "train_human_count": 19,
+          "train_automated_count": 24,
+          "test_size": 10,
+          "test_human_count": 4,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 4,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s45",
+            "bot_var_s50",
+            "p_03"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_04",
+          "train_size": 44,
+          "train_human_count": 20,
+          "train_automated_count": 24,
+          "test_size": 9,
+          "test_human_count": 3,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 3,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s47",
+            "p_04"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER1_SGKF_FOLD_05",
+          "train_size": 44,
+          "train_human_count": 20,
+          "train_automated_count": 24,
+          "test_size": 9,
+          "test_human_count": 3,
+          "test_automated_count": 6,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 3,
+            "fp": 0,
+            "fn": 0,
+            "tp": 6
+          },
+          "test_groups": [
+            "bot_var_s43",
+            "bot_var_s48",
+            "p_05"
+          ],
+          "overlapping_groups": [],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        }
+      ],
+      "mean_balanced_accuracy": 1.0,
+      "mean_human_false_positive_rate": 0.0,
+      "mean_bot_recall": 1.0,
+      "mean_precision": 1.0,
+      "mean_macro_f1": 1.0,
+      "generalization_scope_disclaimer": "Tier 1 demonstrates generalizability to unobserved human participants and bot seeds across familiar task workflows. It does NOT evaluate zero-shot workflow transfer to unobserved tasks."
+    }
+  },
+  "tier2_workflow_transfer": {
+    "elasticnet": {
+      "protocol_name": "Tier 2: Leave-One-Task-Out (LOTO) Workflow-Transfer Evaluation",
+      "description": "Leave-One-Task-Out across 3 e-commerce tasks. Evaluates model robustness against workflow and page structure shifts.",
+      "model_name": "Candidate ElasticNet Logistic Regression",
+      "model_type": "sklearn.linear_model.LogisticRegression[SAGA, l1_ratio=0.5, C=1.0]",
+      "hyperparameters": {
+        "solver": "saga",
+        "l1_ratio": 0.5,
+        "C": 1.0,
+        "max_iter": 2500
+      },
+      "total_folds": 3,
+      "folds": [
+        {
+          "fold_id": "TIER2_LOTO_TASK_03",
+          "train_size": 36,
+          "train_human_count": 16,
+          "train_automated_count": 20,
+          "test_size": 17,
+          "test_human_count": 7,
+          "test_automated_count": 10,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 7,
+            "fp": 0,
+            "fn": 0,
+            "tp": 10
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "overlapping_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER2_LOTO_TASK_02",
+          "train_size": 34,
+          "train_human_count": 14,
+          "train_automated_count": 20,
+          "test_size": 19,
+          "test_human_count": 9,
+          "test_automated_count": 10,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 9,
+            "fp": 0,
+            "fn": 0,
+            "tp": 10
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "overlapping_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER2_LOTO_TASK_01",
+          "train_size": 36,
+          "train_human_count": 16,
+          "train_automated_count": 20,
+          "test_size": 17,
+          "test_human_count": 7,
+          "test_automated_count": 10,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 7,
+            "fp": 0,
+            "fn": 0,
+            "tp": 10
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "overlapping_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        }
+      ],
+      "mean_balanced_accuracy": 1.0,
+      "mean_human_false_positive_rate": 0.0,
+      "mean_bot_recall": 1.0,
+      "mean_precision": 1.0,
+      "mean_macro_f1": 1.0,
+      "generalization_scope_disclaimer": "Tier 2 evaluates zero-shot workflow transfer across distinct e-commerce tasks. Because participants p_01 through p_05 participated in all tasks, participant overlap is present (all 15 participants overlap). It does NOT evaluate user-isolated generalizability."
+    },
+    "random_forest": {
+      "protocol_name": "Tier 2: Leave-One-Task-Out (LOTO) Workflow-Transfer Evaluation",
+      "description": "Leave-One-Task-Out across 3 e-commerce tasks. Evaluates model robustness against workflow and page structure shifts.",
+      "model_name": "Candidate Constrained Random Forest",
+      "model_type": "sklearn.ensemble.RandomForestClassifier[depth=2, trees=50, leaf=3]",
+      "hyperparameters": {
+        "n_estimators": 50,
+        "max_depth": 2,
+        "max_features": "sqrt",
+        "min_samples_leaf": 3
+      },
+      "total_folds": 3,
+      "folds": [
+        {
+          "fold_id": "TIER2_LOTO_TASK_03",
+          "train_size": 36,
+          "train_human_count": 16,
+          "train_automated_count": 20,
+          "test_size": 17,
+          "test_human_count": 7,
+          "test_automated_count": 10,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 7,
+            "fp": 0,
+            "fn": 0,
+            "tp": 10
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "overlapping_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER2_LOTO_TASK_02",
+          "train_size": 34,
+          "train_human_count": 14,
+          "train_automated_count": 20,
+          "test_size": 19,
+          "test_human_count": 9,
+          "test_automated_count": 10,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 9,
+            "fp": 0,
+            "fn": 0,
+            "tp": 10
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "overlapping_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        },
+        {
+          "fold_id": "TIER2_LOTO_TASK_01",
+          "train_size": 36,
+          "train_human_count": 16,
+          "train_automated_count": 20,
+          "test_size": 17,
+          "test_human_count": 7,
+          "test_automated_count": 10,
+          "balanced_accuracy": 1.0,
+          "human_false_positive_rate": 0.0,
+          "bot_recall": 1.0,
+          "precision": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "tn": 7,
+            "fp": 0,
+            "fn": 0,
+            "tp": 10
+          },
+          "test_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "overlapping_groups": [
+            "bot_var_s42",
+            "bot_var_s43",
+            "bot_var_s44",
+            "bot_var_s45",
+            "bot_var_s46",
+            "bot_var_s47",
+            "bot_var_s48",
+            "bot_var_s49",
+            "bot_var_s50",
+            "bot_var_s51",
+            "p_01",
+            "p_02",
+            "p_03",
+            "p_04",
+            "p_05"
+          ],
+          "score_interpretation": "Uncalibrated risk score; probability calibration not applied."
+        }
+      ],
+      "mean_balanced_accuracy": 1.0,
+      "mean_human_false_positive_rate": 0.0,
+      "mean_bot_recall": 1.0,
+      "mean_precision": 1.0,
+      "mean_macro_f1": 1.0,
+      "generalization_scope_disclaimer": "Tier 2 evaluates zero-shot workflow transfer across distinct e-commerce tasks. Because participants p_01 through p_05 participated in all tasks, participant overlap is present (all 15 participants overlap). It does NOT evaluate user-isolated generalizability."
+    }
+  },
+  "scientific_limitations_notice": "These metrics represent offline cross-validation across 53 controlled development sessions (5 participants, 10 synthetic seeds). They MUST NOT be cited as evidence of population-level production accuracy. Probability calibration was omitted due to sample size bounds."
+}
