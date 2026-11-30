@@ -222,7 +222,8 @@ class BehaviorEvidenceService:
         human_like: List[str] = []
 
         if rapid_100 > 0:
-            suspicious.append(f"High-frequency API burst: {rapid_100} request(s) initiated with <100ms inter-call spacing.")
+            interval_str = f"{rapid_100} interval" if rapid_100 == 1 else f"{rapid_100} intervals"
+            suspicious.append(f"High-frequency API burst: {interval_str} ({rapid_100 + 1} requests) with less than 100ms inter-call spacing.")
         elif burst_250 > 1:
             suspicious.append(f"Clustered API burst: {burst_250} requests initiated within 250ms intervals.")
 

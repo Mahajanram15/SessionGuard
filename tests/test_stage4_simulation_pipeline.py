@@ -466,6 +466,47 @@ class TestStage4SimulationPipeline(unittest.TestCase):
         finally:
             session_service._sessions = orig_sessions
 
+    def test_dashboard_stats_matches_multi_signal_session_risk_results(self):
+        """Verify GET /api/dashboard/stats fleet metrics and items consistently reflect multi-signal evaluation."""
+        sid_human = "sess_54dc2e944c034ca78098"
+        sid_bot = "sess_c63f733f96414aa2850c"
+
+        # Query dashboard stats
+        res_dash = self.client.get("/api/dashboard/stats")
+        self.assertEqual(res_dash.status_code, 200)
+        dash_data = res_dash.json()
+
+        flagged_by_id = {item["session_id"]: item for item in dash_data.get("recent_flagged_sessions", [])}
+
+        # Check Human Session
+        if sid_human in flagged_by_id:
+            h_item = flagged_by_id[sid_human]
+            res_h_risk = self.client.get(f"/api/risk/{sid_human}")
+            self.assertEqual(res_h_risk.status_code, 200)
+            h_risk = res_h_risk.json()
+            self.assertEqual(h_item["risk_score"], h_risk["behavioral_integrity_score"])
+            self.assertEqual(h_item["decision"], h_risk["decision"]["action"])
+            self.assertEqual(h_item["decision"], "ALLOW")
+            self.assertEqual(h_item["risk_score"], 0.083)
+
+        # Check Bot Session
+        if sid_bot in flagged_by_id:
+            b_item = flagged_by_id[sid_bot]
+            res_b_risk = self.client.get(f"/api/risk/{sid_bot}")
+            self.assertEqual(res_b_risk.status_code, 200)
+            b_risk = res_b_risk.json()
+            self.assertEqual(b_item["risk_score"], b_risk["behavioral_integrity_score"])
+            self.assertEqual(b_item["decision"], b_risk["decision"]["action"])
+            self.assertEqual(b_item["decision"], "CHALLENGE")
+            self.assertEqual(b_item["risk_score"], 0.525)
+
+        # Verify API burst explanation wording for the bot session
+        res_b_expl = self.client.get(f"/api/explanation/{sid_bot}")
+        self.assertEqual(res_b_expl.status_code, 200)
+        b_expl = res_b_expl.json()
+        expected_burst_str = "High-frequency API burst: 1 interval (2 requests) with less than 100ms inter-call spacing."
+        self.assertIn(expected_burst_str, b_expl.get("suspicious_observations", []))
+
 
 if __name__ == "__main__":
     unittest.main()

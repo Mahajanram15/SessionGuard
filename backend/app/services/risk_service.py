@@ -39,6 +39,7 @@ class RiskService:
     """
     def __init__(self):
         self._mock_risk_store: Dict[str, Dict[str, Any]] = {}
+        self._multi_signal_cache: Dict[str, Dict[str, Any]] = {}
 
     async def get_risk_score(self, session_id: str) -> RiskResponse:
         now = datetime.now(timezone.utc)
@@ -96,7 +97,12 @@ class RiskService:
             )
 
         from backend.app.services.behavior_evidence_service import behavior_evidence_service
-        eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+        if session_id in self._multi_signal_cache:
+            eval_data = self._multi_signal_cache[session_id]
+        else:
+            eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+            if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
+                self._multi_signal_cache[session_id] = eval_data
 
         api_score = eval_data["multi_signal_scores"]["api_anomaly_score"]
         api_struct_score = eval_data["multi_signal_scores"]["api_structure_score"]
@@ -160,7 +166,12 @@ class RiskService:
             )
 
         from backend.app.services.behavior_evidence_service import behavior_evidence_service
-        eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+        if session_id in self._multi_signal_cache:
+            eval_data = self._multi_signal_cache[session_id]
+        else:
+            eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+            if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
+                self._multi_signal_cache[session_id] = eval_data
 
         return ExplanationResponse(
             session_id=session_id,
@@ -185,28 +196,32 @@ class RiskService:
         total_risk = 0.0
         flagged: List[FlaggedSessionItem] = []
 
+        from backend.app.services.behavior_evidence_service import behavior_evidence_service
+
         for s_id, s in sessions.items():
-            pred = s.get("ml_prediction") or {}
-            prob_auto = float(pred.get("probability_automated", 0.15)) if pred else 0.15
-            total_risk += prob_auto
+            eval_data = self._multi_signal_cache.get(s_id)
+            if eval_data is None:
+                eval_data = behavior_evidence_service.evaluate_multi_signal_classification(s_id)
+                if isinstance(s, dict) and s.get("status") == "COMPLETED":
+                    self._multi_signal_cache[s_id] = eval_data
 
-            if prob_auto >= 0.70:
-                dec = "BLOCK"
-            elif prob_auto >= 0.35:
-                dec = "CHALLENGE"
-            else:
-                dec = "ALLOW"
-            decision_dist[dec] = decision_dist.get(dec, 0) + 1
+            integrity_score = float(eval_data.get("behavioral_integrity_score", 0.15))
+            total_risk += integrity_score
 
-            ts = _normalize_utc_datetime(s.get("end_time") or s.get("start_time"))
+            dec = str(eval_data.get("decision", "ALLOW"))
+            if dec not in decision_dist:
+                decision_dist[dec] = 0
+            decision_dist[dec] += 1
 
-            pred_class = pred.get("predicted_class", "HUMAN" if s.get("collection_mode") != "AUTOMATED" else "AUTOMATED")
+            ts = _normalize_utc_datetime(s.get("end_time") or s.get("start_time") if isinstance(s, dict) else None)
+            reason = str(eval_data.get("decision_reason", "Multi-signal behavioral integrity evaluation."))
+
             flagged.append(
                 FlaggedSessionItem(
                     session_id=s_id,
-                    risk_score=round(prob_auto, 3),
+                    risk_score=round(integrity_score, 3),
                     decision=dec,
-                    primary_reason=f"Model: {pred_class} (P={prob_auto:.3f})" if pred else "Active / Baseline evaluation",
+                    primary_reason=reason,
                     timestamp=ts,
                 )
             )
