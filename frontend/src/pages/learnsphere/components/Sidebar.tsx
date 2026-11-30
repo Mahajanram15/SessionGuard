@@ -2,11 +2,6 @@ import React from 'react';
 import {
   Home,
   BookOpen,
-  Calendar,
-  Award,
-  Users,
-  MessageSquare,
-  Settings,
   LogOut,
   GraduationCap,
 } from 'lucide-react';
@@ -19,12 +14,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab = 'home', onNavigate }) => {
   const navItems = [
     { id: 'home', icon: Home, label: 'Home' },
-    { id: 'courses', icon: BookOpen, label: 'Courses' },
-    { id: 'calendar', icon: Calendar, label: 'Schedule' },
-    { id: 'assessments', icon: Award, label: 'Achievements' },
-    { id: 'community', icon: Users, label: 'Community' },
-    { id: 'messages', icon: MessageSquare, label: 'Messages' },
-    { id: 'settings', icon: Settings, label: 'Settings' },
+    { id: 'courses', icon: BookOpen, label: 'My Courses / Course Catalogue' },
   ];
 
   return (

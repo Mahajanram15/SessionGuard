@@ -179,16 +179,6 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
       }
       coursesSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
       setSessionNotice(null);
-    } else {
-      const labels: Record<string, string> = {
-        calendar: 'Schedule',
-        assessments: 'Achievements',
-        community: 'Community',
-        messages: 'Messages',
-        settings: 'Settings',
-      };
-      const moduleName = labels[tab] || tab;
-      setSessionNotice(`LearnSphere Demo Notice: The "${moduleName}" module is not implemented yet. It serves as an illustrative LMS section for behavioral telemetry.`);
     }
   };
 
