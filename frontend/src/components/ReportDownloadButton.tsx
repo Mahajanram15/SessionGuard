@@ -46,7 +46,7 @@ export const ReportDownloadButton: React.FC<ReportDownloadButtonProps> = ({
           ) : (
             <Download className="w-3.5 h-3.5" />
           )}
-          <span>{downloadingFormat ? 'Generating...' : 'Download Report'}</span>
+          <span>{downloadingFormat ? 'Generating...' : 'Export Report'}</span>
         </button>
 
         <button
@@ -73,7 +73,7 @@ export const ReportDownloadButton: React.FC<ReportDownloadButtonProps> = ({
             <FileText className="w-4 h-4 text-primary-400 shrink-0" />
             <div>
               <div className="font-semibold text-slate-100">Markdown (.md)</div>
-              <div className="text-[10px] text-slate-400">Human-readable audit report</div>
+              <div className="text-[10px] text-slate-400">Audit report</div>
             </div>
           </button>
 
@@ -85,7 +85,7 @@ export const ReportDownloadButton: React.FC<ReportDownloadButtonProps> = ({
             <FileCode className="w-4 h-4 text-cyber-cyan shrink-0" />
             <div>
               <div className="font-semibold text-slate-100">JSON (.json)</div>
-              <div className="text-[10px] text-slate-400">Structured data &amp; full features</div>
+              <div className="text-[10px] text-slate-400">Structured data</div>
             </div>
           </button>
         </div>

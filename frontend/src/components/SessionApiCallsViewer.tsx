@@ -26,7 +26,7 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
     return (
       <div className="p-5 rounded-xl glass-panel border border-border/80 text-slate-400 text-xs flex items-center space-x-2">
         <div className="w-4 h-4 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
-        <span>Loading session API telemetry &amp; burst analytics...</span>
+        <span>Loading API calls...</span>
       </div>
     );
   }
@@ -55,14 +55,14 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                Session API Telemetry &amp; Burst Analysis
+                API Calls
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-primary-500/15 text-primary-300 border border-primary-500/30">
-                {total_calls} Calls Recorded
+                {total_calls} Calls
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Chronologically captured for both HUMAN and BOT sessions. Evaluates call cadence, route progression, and sub-100ms bursts.
+              Captured API requests, burst rates, and timing intervals.
             </p>
           </div>
         </div>
@@ -132,7 +132,7 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
           <div className="p-2.5 rounded-lg bg-surface/50 border border-border/40 text-[11px] text-slate-400 flex items-center space-x-2">
             <Lock className="w-3.5 h-3.5 text-cyber-emerald shrink-0" />
             <span>
-              <strong>Zero-Payload Privacy Guarantee:</strong> CrossTrace persists parameter keys and JSON payload keys only. Actual query values, body contents, bearer tokens, and session cookies are never recorded.
+              <strong>Privacy:</strong> Parameter keys only. No query values, bodies, or tokens recorded.
             </span>
           </div>
 
@@ -143,7 +143,7 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
                 <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-1">
                   <div className="font-semibold text-emerald-400 flex items-center space-x-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Observed Human-Paced Patterns</span>
+                    <span>Human-Paced Patterns</span>
                   </div>
                   <ul className="space-y-0.5 text-[11px] text-slate-300">
                     {analysis.human_like_patterns.map((p, i) => (
@@ -160,7 +160,7 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
                 <div className="p-3 rounded-lg bg-rose-500/5 border border-rose-500/20 space-y-1">
                   <div className="font-semibold text-rose-400 flex items-center space-x-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Observed Automated Burst Anomalies</span>
+                    <span>Burst Anomalies</span>
                   </div>
                   <ul className="space-y-0.5 text-[11px] text-slate-300">
                     {analysis.suspicious_patterns.map((p, i) => (
@@ -266,7 +266,7 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
             </div>
           ) : (
             <div className="p-4 rounded-lg bg-surface/50 border border-border/50 text-slate-500 text-xs text-center italic">
-              No application API calls recorded for this session.
+              No API calls recorded.
             </div>
           )}
         </div>

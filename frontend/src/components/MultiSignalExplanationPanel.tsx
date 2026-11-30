@@ -60,7 +60,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Multi-Signal Classification:
+                Classification:
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded text-xs font-mono font-bold border ${
@@ -75,7 +75,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               </span>
             </div>
             <div className="text-xs text-slate-300 mt-0.5">
-              Enforced Policy Action:{' '}
+              Decision:{' '}
               <strong
                 className={`font-mono ${
                   decision === 'ALLOW'
@@ -87,7 +87,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               >
                 {decision}
               </strong>
-              {' '}• Behavioral Risk Index: <strong className="font-mono text-white">{integrityScore.toFixed(3)}</strong>
+              {' '}• Risk Score: <strong className="font-mono text-white">{integrityScore.toFixed(3)}</strong>
             </div>
           </div>
         </div>
@@ -144,7 +144,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
         <div className="p-3.5 rounded-lg bg-surface/60 border border-border/60">
           <div className="text-xs font-semibold text-slate-300 flex items-center space-x-1.5 mb-1.5">
             <Shield className="w-3.5 h-3.5 text-primary-400" />
-            <span>Primary Classification Rationale</span>
+            <span>Classification Reasons</span>
           </div>
           <ul className="space-y-1 text-xs text-slate-300 leading-relaxed">
             {mainReasons.map((r, i) => (
@@ -163,7 +163,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
         <div className="p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-2">
           <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center space-x-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Corroborated Human Indicators ({humanObs.length})</span>
+            <span>Human Indicators ({humanObs.length})</span>
           </div>
           {humanObs.length > 0 ? (
             <ul className="space-y-1 text-[11px] text-slate-300 leading-tight">
@@ -175,7 +175,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] text-slate-500 italic">No positive human behavioral markers observed.</p>
+            <p className="text-[11px] text-slate-500 italic">No human indicators observed.</p>
           )}
         </div>
 
@@ -183,7 +183,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
         <div className="p-3.5 rounded-lg bg-rose-500/5 border border-rose-500/20 space-y-2">
           <div className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center space-x-1.5">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>Automated / Anomalous Indicators ({suspiciousObs.length})</span>
+            <span>Anomaly Indicators ({suspiciousObs.length})</span>
           </div>
           {suspiciousObs.length > 0 ? (
             <ul className="space-y-1 text-[11px] text-slate-300 leading-tight">
@@ -195,7 +195,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] text-slate-500 italic">No automated anomalies or burst indicators detected.</p>
+            <p className="text-[11px] text-slate-500 italic">No anomalies detected.</p>
           )}
         </div>
       </div>
@@ -205,7 +205,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
         <div className="p-3 rounded-lg bg-surface/50 border border-border/50 text-xs space-y-1">
           <div className="text-[11px] font-semibold text-slate-400 flex items-center space-x-1.5">
             <EyeOff className="w-3.5 h-3.5 text-slate-500" />
-            <span>Telemetry Constraints &amp; Missing Modalities</span>
+            <span>Data Limitations</span>
           </div>
           <ul className="space-y-0.5 text-[11px] text-slate-400 leading-tight">
             {limitations.map((lim, i) => (

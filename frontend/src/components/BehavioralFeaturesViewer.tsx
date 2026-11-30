@@ -59,7 +59,7 @@ export const BehavioralFeaturesViewer: React.FC<BehavioralFeaturesViewerProps> =
     return (
       <div className="p-5 rounded-xl glass-panel border border-border/80 text-slate-400 text-xs flex items-center space-x-2">
         <div className="w-4 h-4 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
-        <span>Loading all 76 behavioral feature metrics...</span>
+        <span>Loading features...</span>
       </div>
     );
   }
@@ -88,14 +88,14 @@ export const BehavioralFeaturesViewer: React.FC<BehavioralFeaturesViewerProps> =
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                Complete Behavioral Feature Vector
+                Behavioral Features
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-primary-500/15 text-primary-300 border border-primary-500/30">
                 {available_features_count} / {total_features_count} Available
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Comprehensive 76-metric matrix. Distinguishes active model-used inputs from diagnostic observables. Missing modalities are explicitly flagged as Unavailable.
+              76 behavioral metrics for the session.
             </p>
           </div>
         </div>
@@ -125,7 +125,7 @@ export const BehavioralFeaturesViewer: React.FC<BehavioralFeaturesViewerProps> =
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Filter by feature name, key, or category..."
+                  placeholder="Search features..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-surface/80 border border-border/70 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-primary-500/70 font-mono"
@@ -143,7 +143,7 @@ export const BehavioralFeaturesViewer: React.FC<BehavioralFeaturesViewerProps> =
                 }`}
               >
                 <Cpu className="w-3.5 h-3.5" />
-                <span>Model-Used Only</span>
+                <span>Model Only</span>
               </button>
             </div>
 
@@ -235,7 +235,7 @@ export const BehavioralFeaturesViewer: React.FC<BehavioralFeaturesViewerProps> =
             </div>
           ) : (
             <div className="p-6 rounded-lg bg-surface/40 border border-border/50 text-center text-slate-500 text-xs italic">
-              No behavioral features match the selected filter criteria.
+              No features match search.
             </div>
           )}
         </div>

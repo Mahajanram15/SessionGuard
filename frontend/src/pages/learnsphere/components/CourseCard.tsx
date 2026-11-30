@@ -68,7 +68,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect, compac
                 e.stopPropagation();
                 onSelect(course);
               }}
-              title="View Course Details"
+              title="View Course"
               className="w-7 h-7 rounded-full bg-purple-600 group-hover:bg-purple-700 text-white flex items-center justify-center shadow-sm shadow-purple-500/20 transition-transform group-hover:scale-105"
             >
               <ArrowRight className="w-3.5 h-3.5" />

@@ -230,7 +230,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
         throw new Error('SDK failed to initialize or bind a session ID for manual session.');
       }
       onRefreshStats?.();
-      setSessionNotice(`Manual session active (${sId.substring(0, 16)}...). Telemetry is capturing as you learn.`);
+      setSessionNotice(`Session active (${sId.substring(0, 16)}...). Capturing telemetry.`);
     } catch (err: any) {
       console.error('Failed to start manual session:', err);
       setSessionNotice(`Error starting session: ${err?.message || err}`);
@@ -245,7 +245,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
     if (!currentId) return;
 
     setSessionActionLoading(true);
-    setSessionNotice('Ending session, computing behavioral feature vector & evaluating active model inference...');
+    setSessionNotice('Evaluating session...');
     try {
       await sdk.flush();
       const endRes = await sdk.stop(intendedScenario === 'synthetic_automation' ? 'AUTOMATED_SIMULATION_COMPLETED' : 'MANUAL_SESSION_COMPLETED');
@@ -280,7 +280,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
   const handleRunSyntheticBotSimulation = async () => {
     if (!sdk) return;
     setSessionActionLoading(true);
-    setSessionNotice('Running controlled synthetic bot simulation against LearnSphere...');
+    setSessionNotice('Running bot test...');
     try {
       await sdk.start({
         collectionMode: 'AUTOMATED',
@@ -442,7 +442,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
               <div>
                 <div className="flex items-center space-x-2">
                   <span className="text-xs font-bold text-slate-800">
-                    CrossTrace Live Session Controller
+                    Session Monitor
                   </span>
                   <span
                     className={`text-[10px] font-mono px-2 py-0.2 rounded-full uppercase font-bold ${
@@ -451,14 +451,14 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
                         : 'bg-slate-100 text-slate-500'
                     }`}
                   >
-                    {stats?.isRunning ? 'Streaming Active' : 'Idle'}
+                    {stats?.isRunning ? 'Active' : 'Idle'}
                   </span>
                 </div>
                 <p className="text-[11px] font-mono text-slate-500 mt-0.5">
                   {stats?.isRunning ? (
                     <>Session: <span className="text-purple-700 font-bold">{stats.sessionId?.substring(0, 18)}...</span> • Events Sent: <span className="font-bold text-slate-800">{stats.eventsSent}</span></>
                   ) : (
-                    'Evaluate human operator vs. synthetic bot behaviors against LearnSphere.'
+                    'Session Monitor'
                   )}
                 </p>
               </div>
@@ -474,7 +474,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
                     className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold border border-slate-200 shadow-sm transition-all flex items-center space-x-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <User className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Start Manual Session</span>
+                    <span>Start Session</span>
                   </button>
                   <button
                     onClick={handleRunSyntheticBotSimulation}
@@ -482,14 +482,14 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
                     className="px-3.5 py-1.5 rounded-xl bg-[#6941C6] hover:bg-[#53389E] text-white text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center space-x-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <Bot className="w-3.5 h-3.5" />
-                    <span>Run Synthetic Bot Simulation</span>
+                    <span>Run Bot Test</span>
                   </button>
                 </>
               ) : (
                 <>
                   <button
                     onClick={() => sdk?.flush()}
-                    title="Force Flush Buffer"
+                    title="Flush Buffer"
                     className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -500,7 +500,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
                     className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md transition-all flex items-center space-x-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <Square className="w-3 h-3 fill-current" />
-                    <span>End Session &amp; Analyze</span>
+                    <span>End Session</span>
                   </button>
                 </>
               )}
@@ -540,23 +540,23 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
                       My Courses
                     </h2>
                     <span className="text-[11px] font-semibold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full font-mono border border-purple-100">
-                      Explore Track
+                      Featured
                     </span>
                   </div>
                   <span className="text-xs text-slate-400 font-medium">
-                    {courses.length} courses available
+                    {courses.length} courses
                   </span>
                 </div>
 
                 {loading ? (
                   <div className="py-12 bg-white rounded-2xl border border-slate-100 flex flex-col items-center justify-center space-y-2">
                     <Loader2 className="w-6 h-6 text-purple-600 animate-spin" />
-                    <span className="text-xs text-slate-400">Loading courses...</span>
+                    <span className="text-xs text-slate-400">Loading...</span>
                   </div>
                 ) : myCourses.length === 0 ? (
                   <div className="p-8 bg-white rounded-2xl border border-slate-100 text-center">
                     <BookOpen className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    <p className="text-xs text-slate-500 font-medium">No courses matched your search or filters.</p>
+                    <p className="text-xs text-slate-500 font-medium">No courses found.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -571,7 +571,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
               <div className="flex flex-col space-y-3 pt-2">
                 <div className="flex items-center justify-between">
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
-                    Popular Courses
+                    Featured Courses
                   </h2>
 
                   {/* Carousel Controls */}
@@ -601,7 +601,7 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
                   </div>
                 ) : visiblePopularCourses.length === 0 ? (
                   <div className="p-6 bg-white rounded-2xl border border-slate-100 text-center text-xs text-slate-500">
-                    All available courses are displayed above in Explore Track.
+                    All courses displayed.
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

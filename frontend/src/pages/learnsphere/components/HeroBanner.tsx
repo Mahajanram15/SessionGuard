@@ -27,18 +27,18 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onJoinNowClick }) => {
       <div className="relative z-10 max-w-sm sm:max-w-md flex flex-col items-start">
         <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-purple-100 text-[11px] font-bold tracking-wider uppercase mb-3">
           <Sparkles className="w-3 h-3 text-purple-200" />
-          <span>ONLINE COURSE</span>
+          <span>Courses</span>
         </div>
 
         <h1 className="text-xl sm:text-2xl lg:text-[28px] font-extrabold tracking-tight leading-snug text-white drop-shadow-sm">
-          Sharpen Your Skills With Professional Online Courses
+          Learn Computer Science &amp; Security
         </h1>
 
         <button
           onClick={onJoinNowClick}
           className="mt-5 sm:mt-6 bg-white text-[#6941C6] hover:bg-purple-50 font-bold px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-md shadow-purple-950/10 hover:shadow-lg transition-all inline-flex items-center space-x-2 group cursor-pointer"
         >
-          <span>Join Now</span>
+          <span>Explore Courses</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
         </button>
       </div>

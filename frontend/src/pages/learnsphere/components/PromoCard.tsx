@@ -10,14 +10,14 @@ export const PromoCard: React.FC = () => {
       {/* Text Copy */}
       <div className="relative z-10 max-w-[210px] flex flex-col items-start">
         <h4 className="text-base font-extrabold text-slate-900 leading-tight">
-          Learn even more!
+          Pro Certificate
         </h4>
         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-          Unlock unlimited access to verified professional certificates and career mentorship.
+          Access verified certificates and mentorship.
         </p>
 
         <button
-          onClick={() => alert('LearnSphere Pro Demo: Career tracks & verified certificates simulation.')}
+          onClick={() => alert('LearnSphere Pro: Career tracks and certificates.')}
           className="mt-3.5 bg-[#6941C6] hover:bg-[#53389E] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm shadow-purple-600/20 hover:shadow-md transition-all inline-flex items-center space-x-1.5 cursor-pointer"
         >
           <span>Go Premium</span>

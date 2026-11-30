@@ -8,20 +8,17 @@ interface StatItem {
 }
 
 const STATS: StatItem[] = [
-  { id: 'completed', label: 'Courses completed', value: '04', progressPercent: 80 },
-  { id: 'progress', label: 'Courses in progress', value: '02', progressPercent: 40 },
-  { id: 'time', label: 'Total learning time', value: '18h', progressPercent: 75 },
-  { id: 'streak', label: 'Daily learning streak', value: '5d', progressPercent: 85 },
+  { id: 'completed', label: 'Completed', value: '04', progressPercent: 80 },
+  { id: 'progress', label: 'In Progress', value: '02', progressPercent: 40 },
+  { id: 'time', label: 'Learning Time', value: '18h', progressPercent: 75 },
+  { id: 'streak', label: 'Daily Streak', value: '5d', progressPercent: 85 },
 ];
 
 export const StatsGrid: React.FC = () => {
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-2.5">
-        <span className="text-xs font-bold text-slate-800 tracking-tight">Overview Progress</span>
-        <span className="text-[10px] font-mono text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100 font-semibold">
-          Demo Profile
-        </span>
+        <span className="text-xs font-bold text-slate-800 tracking-tight">Progress</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3">

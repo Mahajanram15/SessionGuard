@@ -28,11 +28,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 CrossTrace
               </span>
               <span className="text-xs px-2 py-0.5 rounded-full font-mono bg-cyber-emerald/10 text-cyber-emerald border border-cyber-emerald/30">
-                Phase 2: LearnSphere
+                Live
               </span>
             </div>
             <p className="text-[11px] text-slate-400 font-mono">
-              Behavioral Integrity Verification System
+              Behavior Monitor
             </p>
           </div>
         </div>

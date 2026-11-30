@@ -148,12 +148,12 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      <footer className={`border-t py-6 text-center text-xs font-mono transition-colors ${
+      <footer className={`border-t py-4 text-center text-xs font-mono transition-colors ${
         activeTab === 'learnsphere'
           ? 'bg-[#ECEAF6] border-purple-200/60 text-slate-500'
           : 'bg-background border-border/60 text-slate-500'
       }`}>
-        CrossTrace Behavioral Integrity Verification &bull; LearnSphere Demonstration &copy; 2026
+        CrossTrace &bull; Behavior Monitor &copy; 2026
       </footer>
     </div>
   );

@@ -219,13 +219,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         <div className="max-w-3xl">
           <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-primary-500/10 border border-primary-500/20 text-primary-400 text-xs font-mono mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-primary-400 animate-pulse" />
-            <span>Research USP: Cross-Layer Behavioral Integrity</span>
+            <span>Behavior Monitor</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
-            System Matrix &amp; Behavioral Inference Dashboard
+            System Matrix
           </h1>
           <p className="text-slate-300 text-sm leading-relaxed">
-            Evaluates cross-layer consistency between browser motor dynamics and backend API telemetry with multi-signal heuristics and behavioral machine learning inference.
+            Cross-layer telemetry and behavioral risk evaluation.
           </p>
         </div>
       </div>
@@ -243,12 +243,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Armed Inference Engine:
+                Active Engine:
               </span>
               {modelStatusLoading ? (
                 <span className="inline-flex items-center space-x-1.5 text-xs text-slate-400 font-mono">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-primary-400" />
-                  <span>Checking engine status...</span>
+                  <span>Checking status...</span>
                 </span>
               ) : modelStatusError ? (
                 <span className="inline-flex items-center space-x-1 text-xs text-rose-400 font-mono">
@@ -263,8 +263,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       : 'bg-primary-500/20 text-primary-300 border border-primary-500/40'
                   }`}>
                     {modelStatus?.active_model === 'experiment_b'
-                      ? 'Experiment B (Kinematic Candidate)'
-                      : 'Experiment A (Frozen XGBoost Baseline)'}
+                      ? 'Experiment B'
+                      : 'Experiment A'}
                   </span>
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface border border-border/60 text-slate-300">
                     v{modelStatus?.model_version || 'N/A'}
@@ -273,13 +273,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     {modelStatus?.feature_count ?? (modelStatus?.active_model === 'experiment_b' ? 12 : 64)} Features
                   </span>
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface border border-border/60 text-slate-400">
-                    Score Label: <strong className="text-slate-200">{modelStatus?.score_label || 'Uncalibrated Model Score'}</strong>
+                    Score: <strong className="text-slate-200">{modelStatus?.score_label || 'Uncalibrated'}</strong>
                   </span>
                 </>
               )}
             </div>
             <p className="text-[11px] text-slate-400 leading-tight">
-              <strong>Future Sessions Scope:</strong> This model is armed for upcoming evaluations. Inspected historical sessions below remain immutable and display the model that analyzed them.
+              Active model for upcoming evaluations. Past sessions show the model that evaluated them.
             </p>
           </div>
         </div>
@@ -289,10 +289,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             onClick={() => fetchModelStatus()}
             disabled={modelStatusLoading}
             className="px-2.5 py-1.5 rounded-lg bg-surface-elevated/70 hover:bg-surface-elevated border border-border/70 hover:border-border text-slate-300 hover:text-white text-xs font-mono flex items-center space-x-1.5 transition-colors disabled:opacity-50 cursor-pointer"
-            title="Refresh active model status from backend"
+            title="Refresh active model status"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${modelStatusLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh Engine</span>
+            <span>Refresh</span>
           </button>
         </div>
       </div>
@@ -302,7 +302,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         {/* Total Sessions */}
         <div className="glass-panel p-5 rounded-xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Tracked</span>
+            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Sessions</span>
             <Users className="w-4 h-4 text-slate-400" />
           </div>
           <div className="mt-3 flex items-baseline justify-between">
@@ -318,7 +318,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         {/* Avg Risk Score */}
         <div className="glass-panel p-5 rounded-xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Fleet Risk Score</span>
+            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Average Risk</span>
             <Activity className="w-4 h-4 text-cyber-cyan" />
           </div>
           <div className="mt-3 flex items-baseline justify-between">
@@ -334,7 +334,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         {/* Allow Decisions */}
         <div className="glass-panel p-5 rounded-xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Allow Rate</span>
+            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Allowed</span>
             <CheckCircle2 className="w-4 h-4 text-cyber-emerald" />
           </div>
           <div className="mt-3 flex items-baseline justify-between">
@@ -364,7 +364,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
       </div>
 
-      {/* STAGE 4: Dedicated Session Telemetry & ML Inference Inspector */}
+      {/* Dedicated Session Telemetry & ML Inference Inspector */}
       <div className="glass-panel p-6 rounded-xl border border-primary-500/30 bg-surface/90 shadow-xl space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-border/80">
           <div className="flex items-center space-x-3">
@@ -373,13 +373,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white tracking-tight flex items-center space-x-2">
-                <span>Session Behavioral Telemetry &amp; ML Inspector</span>
+                <span>Session Inspector</span>
                 <span className="text-[10px] font-mono uppercase bg-primary-500/20 text-primary-300 border border-primary-500/30 px-2 py-0.5 rounded-full">
-                  Stage 4 Verified
+                  Verified
                 </span>
               </h2>
               <p className="text-xs text-slate-400 font-mono mt-0.5">
-                Inspect real-time behavioral telemetry, machine learning model inference, and feature attributions.
+                Behavioral telemetry, risk signals, and feature attributions.
               </p>
             </div>
           </div>
@@ -482,31 +482,31 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 explanation={explanationData}
                 risk={riskData}
               />
-              {/* STAGE 6 TASK 2: Model Limitation Notice */}
+              {/* Model Limitation Notice */}
               {isSessionExpB ? (
                 <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-200 text-xs space-y-1.5">
                   <div className="flex items-center space-x-2 text-purple-300 font-bold">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-purple-400" />
-                    <span className="uppercase tracking-wider">Experiment B (Kinematic Classifier) Demonstration Notice</span>
+                    <span className="uppercase tracking-wider">Experiment B Notice</span>
                   </div>
                   <p className="text-[11px] leading-relaxed text-purple-100/90">
-                    This candidate model evaluates <strong className="font-mono text-white">12 scale-free kinematic features</strong> (trajectory straightness, velocity dispersion, angular deviation, acceleration moments) and completely excludes event counts and session duration shortcuts.
+                    Evaluates <strong className="font-mono text-white">12 scale-free kinematic features</strong> (straightness, velocity dispersion, angular deviation, acceleration) excluding event counts.
                   </p>
                   <p className="text-[11px] leading-relaxed text-purple-100/80">
-                    <strong>Model Limitation:</strong> Reported scores are uncalibrated kinematic risk scores, not verified statistical probabilities. Candidate Experiment B has only been validated against current synthetic bot profiles and requires broader human baseline studies before operational deployment.
+                    <strong>Limitation:</strong> Uncalibrated risk scores validated on synthetic profiles. Broader human baselines needed.
                   </p>
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1.5">
                   <div className="flex items-center space-x-2 text-amber-300 font-bold">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
-                    <span className="uppercase tracking-wider">Model Limitation &amp; Demonstration Notice</span>
+                    <span className="uppercase tracking-wider">Model Limitation</span>
                   </div>
                   <p className="text-[11px] leading-relaxed text-amber-100/90">
-                    This frozen Experiment A demonstration model relies overwhelmingly on <strong className="font-mono text-white">mouse_event_count</strong> (all 35 decision tree splits trigger at &lt; 72 samples). Short demonstration sessions are classified as automated regardless of other behavioral differences (such as natural velocity variance or typing cadence).
+                    Experiment A model relies on <strong className="font-mono text-white">mouse_event_count</strong> splits (&lt; 72 samples). Short sessions classify as automated regardless of velocity variance.
                   </p>
                   <p className="text-[11px] leading-relaxed text-amber-100/80">
-                    The reported score is an uncalibrated raw model output, not a verified probability that a person is a bot. The model is a pilot demonstration artifact and is not production-ready for operational security enforcement.
+                    Uncalibrated raw output for pilot demonstration. Not for operational security gating.
                   </p>
                 </div>
               )}
@@ -518,7 +518,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-border/60">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center space-x-1.5">
                       <BarChart2 className="w-3.5 h-3.5 text-cyber-cyan" />
-                      <span>Cross-Layer Risk Signals</span>
+                      <span>Risk Signals</span>
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${
@@ -535,7 +535,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
                   <div className="space-y-2 text-xs font-mono">
                     <div className="flex justify-between items-center text-slate-300">
-                      <span>Behavioral Integrity Score:</span>
+                      <span>Integrity Score:</span>
                       <span className="text-sm font-bold text-white">
                         {riskData.behavioral_integrity_score.toFixed(3)}
                       </span>
@@ -559,8 +559,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   </div>
 
                   <div className="pt-2 border-t border-border/50 text-[11px] text-slate-400">
-                    <span className="font-semibold text-slate-300">Score Meaning: </span>
-                    <span>Consolidated multi-signal heuristic risk index [0.0 - 1.0]. Distinct from ML posterior probabilities.</span>
+                    <span className="font-semibold text-slate-300">Score: </span>
+                    <span>Risk index [0.0 - 1.0] from combined signals.</span>
                   </div>
                 </div>
 
@@ -569,7 +569,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-border/60">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center space-x-1.5">
                       <Cpu className="w-3.5 h-3.5 text-primary-400" />
-                      <span>{isSessionExpB ? 'Candidate Kinematic Inference (Exp B)' : 'Frozen XGBoost Inference (Exp A)'}</span>
+                      <span>{isSessionExpB ? 'Model Inference (Exp B)' : 'Model Inference (Exp A)'}</span>
                     </span>
                     {riskData.ml_inference && (
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary-500/10 text-primary-300 border border-primary-500/20">
@@ -594,11 +594,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       </div>
 
                       <div className="flex justify-between items-center text-slate-300">
-                        <span className="text-slate-400">
-                          {isSessionExpB
-                            ? 'Kinematic Risk (Human):'
-                            : 'Uncalibrated Score (Human):'}
-                        </span>
+                        <span className="text-slate-400">Score (Human):</span>
                         <span className="text-emerald-400 font-bold">
                           {riskData.ml_inference.probability_human !== undefined
                             ? `${(riskData.ml_inference.probability_human * 100).toFixed(1)}%`
@@ -607,11 +603,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       </div>
 
                       <div className="flex justify-between items-center text-slate-300">
-                        <span className="text-slate-400">
-                          {isSessionExpB
-                            ? 'Kinematic Risk (Auto):'
-                            : 'Uncalibrated Score (Auto):'}
-                        </span>
+                        <span className="text-slate-400">Score (Auto):</span>
                         <span className="text-rose-400 font-bold">
                           {riskData.ml_inference.probability_automated !== undefined
                             ? `${(riskData.ml_inference.probability_automated * 100).toFixed(1)}%`
@@ -620,14 +612,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       </div>
 
                       <div className="flex justify-between items-center text-slate-400">
-                        <span>Decision Threshold:</span>
+                        <span>Threshold:</span>
                         <span className="text-slate-200">
                           {riskData.ml_inference.decision_threshold?.toFixed(2) || '0.50'}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center text-slate-400">
-                        <span>Inference Subsystem:</span>
+                        <span>Status:</span>
                         <span className="text-cyber-emerald capitalize">
                           {riskData.ml_inference.status}
                         </span>
@@ -642,29 +634,29 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <div className="pt-2 border-t border-border/50 text-[11px] text-slate-400 flex items-start space-x-1.5">
                     <Info className="w-3.5 h-3.5 text-primary-400 shrink-0 mt-0.5" />
                     <span>
-                      <strong>Distinction:</strong> Predicted class is computed strictly from the {isSessionExpB ? '12-feature kinematic vector' : '64-feature vector'}. It is reported separately from the intended test scenario.
+                      Prediction computed strictly from feature vector.
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* STAGE 6.1 TASK 2: Model Explainability Breakdown */}
+              {/* Model Explainability Breakdown */}
               <div className="p-4 rounded-xl bg-surface-elevated/40 border border-border/80 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-border/60 gap-1">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center space-x-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-primary-400" />
-                      <span>{isSessionExpB ? 'Feature Attributions & Explainability (Experiment B)' : 'Contributing Behavioral Features (SHAP Model Attributions)'}</span>
+                      <span>Contributing Features</span>
                     </span>
                     <p className="text-[10px] text-slate-400 mt-0.5">
                       {isSessionExpB
-                        ? 'Tree SHAP feature attributions are unavailable for Experiment B to prevent cross-model explanation leakage.'
-                        : 'SHAP values represent tree-split contributions to the model\'s log-odds score, not causal proof of user identity or intent.'}
+                        ? 'Tree SHAP feature attributions are unavailable for Experiment B.'
+                        : 'SHAP values indicate feature contributions to model score.'}
                     </p>
                   </div>
                   {!isSessionExpB && explanationData && explanationData.ml_inference?.status === 'available' && (
                     <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                      Non-Zero Contributors: {nonzeroContribs.length}
+                      Contributors: {nonzeroContribs.length}
                     </span>
                   )}
                 </div>
@@ -680,7 +672,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <div className="p-3.5 rounded-lg bg-surface/60 border border-border/50 text-slate-300 text-xs flex items-center space-x-2">
                     <HelpCircle className="w-4 h-4 text-purple-400 shrink-0" />
                     <span>
-                      Feature attribution explanations are not currently supported for Experiment B (Kinematic Classifier). Tree SHAP values are intentionally unavailable to prevent cross-model attribution leakage.
+                      Feature attribution explanations are not currently supported for Experiment B (Kinematic Classifier).
                     </span>
                   </div>
                 ) : !explanationData || explanationData.ml_inference?.status !== 'available' ? (
@@ -733,7 +725,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <div className="p-3.5 rounded-lg bg-surface/60 border border-border/50 text-slate-400 text-xs flex items-center space-x-2">
                     <HelpCircle className="w-4 h-4 text-slate-500 shrink-0" />
                     <span>
-                      No individual feature has a non-zero attribution for this prediction.
+                      No feature had non-zero attribution for this prediction.
                     </span>
                   </div>
                 )}
@@ -778,7 +770,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         <div className="glass-panel p-6 rounded-xl">
           <h2 className="text-base font-semibold text-white mb-4 flex items-center space-x-2">
             <ShieldCheck className="w-4 h-4 text-primary-400" />
-            <span>Subsystem Foundation Matrix</span>
+            <span>System Status</span>
           </h2>
           <div className="space-y-3">
             {health?.components ? (
@@ -805,28 +797,28 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         <div className="glass-panel p-6 rounded-xl">
           <h2 className="text-base font-semibold text-white mb-4 flex items-center space-x-2">
             <Activity className="w-4 h-4 text-cyber-cyan" />
-            <span>Privacy-Preserving Telemetry Design</span>
+            <span>Privacy Controls</span>
           </h2>
           <div className="space-y-3 text-xs text-slate-300">
             <div className="p-3 rounded-lg bg-surface-elevated/50 border border-border/60 flex items-start space-x-3">
               <span className="text-cyber-cyan font-bold font-mono">01</span>
               <div>
-                <p className="font-medium text-slate-200">Zero Keystroke Content Capture</p>
-                <p className="text-slate-400 mt-0.5">Captures only inter-key flight timing ($\Delta t$) and dwell duration. Character codes are discarded at listener invocation.</p>
+                <p className="font-medium text-slate-200">No Keystroke Content</p>
+                <p className="text-slate-400 mt-0.5">Captures only flight time and dwell duration. No characters are recorded.</p>
               </div>
             </div>
             <div className="p-3 rounded-lg bg-surface-elevated/50 border border-border/60 flex items-start space-x-3">
               <span className="text-cyber-cyan font-bold font-mono">02</span>
               <div>
                 <p className="font-medium text-slate-200">Form Isolation</p>
-                <p className="text-slate-400 mt-0.5">Form inputs, passwords, and user values are never read or transmitted by the Browser SDK.</p>
+                <p className="text-slate-400 mt-0.5">Form inputs and passwords are never read or transmitted.</p>
               </div>
             </div>
             <div className="p-3 rounded-lg bg-surface-elevated/50 border border-border/60 flex items-start space-x-3">
               <span className="text-cyber-cyan font-bold font-mono">03</span>
               <div>
-                <p className="font-medium text-slate-200">Continuous Behavioral Integrity Scoring</p>
-                <p className="text-slate-400 mt-0.5">Continuous risk assessment $[0.0 - 1.0]$ with live SHAP explainability rather than binary hard-coded heuristics.</p>
+                <p className="font-medium text-slate-200">Risk Scoring</p>
+                <p className="text-slate-400 mt-0.5">Continuous score [0.0 - 1.0] with feature attribution.</p>
               </div>
             </div>
           </div>

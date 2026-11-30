@@ -88,7 +88,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center space-y-3">
               <Loader2 className="w-8 h-8 text-purple-600 animate-spin" />
-              <p className="text-xs text-slate-500 font-medium">Fetching syllabus & lesson roadmap...</p>
+              <p className="text-xs text-slate-500 font-medium">Loading details...</p>
             </div>
           ) : error ? (
             <div className="p-4 bg-rose-50 border border-rose-100 rounded-xl text-rose-700 text-xs font-medium">
@@ -125,7 +125,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               {/* Description */}
               <div>
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
-                  Course Overview
+                  Overview
                 </h4>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   {details.description}
@@ -136,7 +136,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               {details.learning_objectives.length > 0 && (
                 <div>
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5">
-                    What You'll Learn
+                    Objectives
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {details.learning_objectives.map((obj, i) => (
@@ -153,7 +153,6 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <div>
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5 flex items-center justify-between">
                   <span>Curriculum ({details.lessons.length} Modules)</span>
-                  <span className="text-[11px] font-normal text-slate-500 font-mono">Structured Syllabus</span>
                 </h4>
                 <div className="space-y-2">
                   {details.lessons.map((lesson) => (
@@ -183,7 +182,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                         )}
                         {onStartLearning && (
                           <span className="text-purple-600 font-bold text-xs pl-1">
-                            Play →
+                            Start &rarr;
                           </span>
                         )}
                       </div>
@@ -200,9 +199,6 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
           <div className="flex items-center space-x-2">
             <span className="text-xs text-slate-500">Instructor:</span>
             <span className="text-xs font-bold text-slate-800">{course.instructor}</span>
-            <span className="text-[11px] text-purple-600 font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-100">
-              Syllabus Preview Mode
-            </span>
           </div>
 
           <div className="flex items-center space-x-3">
@@ -210,7 +206,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               onClick={onClose}
               className="px-4 py-2.5 rounded-full text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-sm transition-all cursor-pointer"
             >
-              Close Preview
+              Close
             </button>
             {onStartLearning && (
               <button
@@ -218,7 +214,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 className="px-5 py-2.5 rounded-full text-xs font-bold bg-[#6941C6] hover:bg-[#53389E] text-white shadow-md shadow-purple-600/20 hover:shadow-lg transition-all cursor-pointer flex items-center space-x-1.5"
               >
                 <Play className="w-3.5 h-3.5 fill-white" />
-                <span>Start Learning</span>
+                <span>Start Course</span>
               </button>
             )}
           </div>

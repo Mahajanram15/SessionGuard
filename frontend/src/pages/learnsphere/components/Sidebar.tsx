@@ -14,7 +14,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab = 'home', onNavigate }) => {
   const navItems = [
     { id: 'home', icon: Home, label: 'Home' },
-    { id: 'courses', icon: BookOpen, label: 'My Courses / Course Catalogue' },
+    { id: 'courses', icon: BookOpen, label: 'Courses' },
   ];
 
   return (
@@ -24,7 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab = 'home', onNavigate
         <div
           onClick={() => onNavigate?.('home')}
           className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#6941C6] to-[#9E77ED] flex items-center justify-center shadow-md shadow-purple-500/20 text-white cursor-pointer hover:scale-105 transition-transform"
-          title="LearnSphere Platform (Return Home)"
+          title="Home"
         >
           <GraduationCap className="w-6 h-6 stroke-[2.2]" />
         </div>
@@ -55,8 +55,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab = 'home', onNavigate
       {/* Logout Action */}
       <div className="pt-6 border-t border-slate-100 w-full flex justify-center">
         <button
-          onClick={() => alert('Demo Session Active: LearnSphere is currently running in CrossTrace telemetry verification mode.')}
-          title="Sign Out (Demo)"
+          onClick={() => alert('Demo session active.')}
+          title="Sign Out"
           className="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
         >
           <LogOut className="w-5 h-5 stroke-[1.8]" />

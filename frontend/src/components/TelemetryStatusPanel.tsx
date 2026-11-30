@@ -43,17 +43,17 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h3 className="text-sm font-semibold text-white">Controlled Telemetry Collection Controller</h3>
+              <h3 className="text-sm font-semibold text-white">Telemetry Controller</h3>
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full uppercase ${
                 stats.isRunning
                   ? 'bg-cyber-emerald/15 text-cyber-emerald border border-cyber-emerald/30'
                   : 'bg-slate-700 text-slate-300'
               }`}>
-                {stats.isRunning ? 'Streaming Active' : 'Idle'}
+                {stats.isRunning ? 'Active' : 'Idle'}
               </span>
             </div>
             <p className="text-xs font-mono text-slate-400 mt-0.5">
-              Session ID: <span className="text-primary-400 font-semibold">{stats.sessionId || 'None (Click Start Session)'}</span>
+              Session ID: <span className="text-primary-400 font-semibold">{stats.sessionId || 'None'}</span>
             </p>
           </div>
         </div>
@@ -67,7 +67,7 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
               className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-cyber-emerald hover:bg-emerald-600 text-slate-950 font-medium text-xs shadow-md transition-colors"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Start Labeled Session</span>
+              <span>Start Session</span>
             </button>
           ) : (
             <button
@@ -76,18 +76,18 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
               className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-cyber-rose hover:bg-rose-600 text-white font-medium text-xs shadow-md transition-colors"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              <span>Complete & Label Session</span>
+              <span>End Session</span>
             </button>
           )}
 
           <button
             onClick={onFlush}
             disabled={!stats.isRunning || loading}
-            title="Force Flush In-Memory Buffer"
+            title="Flush Buffer"
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border text-xs transition-colors disabled:opacity-40"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Flush Buffer</span>
+            <span>Flush</span>
           </button>
         </div>
       </div>
@@ -140,7 +140,7 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 } disabled:opacity-60`}
               >
-                DETERMINISTIC (Baseline)
+                DETERMINISTIC
               </button>
               <button
                 onClick={() => onAutomationConditionChange('AUTOMATED_VARIABLE')}
@@ -151,7 +151,7 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 } disabled:opacity-60`}
               >
-                VARIABLE (Challenge)
+                VARIABLE
               </button>
             </div>
           </div>
@@ -167,9 +167,9 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
             disabled={stats.isRunning}
             className="px-2.5 py-1 rounded-md bg-surface border border-border text-slate-200 text-xs font-mono focus:outline-none focus:border-primary-500 disabled:opacity-60"
           >
-            <option value="TASK_01">TASK_01: Catalog Browsing</option>
-            <option value="TASK_02">TASK_02: Search & Query Filtering</option>
-            <option value="TASK_03">TASK_03: Multi-Page Exploration</option>
+            <option value="TASK_01">TASK_01: Catalog</option>
+            <option value="TASK_02">TASK_02: Search</option>
+            <option value="TASK_03">TASK_03: Exploration</option>
           </select>
         </div>
 
@@ -195,12 +195,12 @@ export const TelemetryStatusPanel: React.FC<TelemetryStatusPanelProps> = ({
         </div>
 
         <div className="p-3 rounded-lg bg-surface-elevated/40 border border-border/60">
-          <span className="text-[11px] font-mono text-slate-400 uppercase">Dispatched (API)</span>
+          <span className="text-[11px] font-mono text-slate-400 uppercase">Sent</span>
           <div className="text-lg font-mono font-bold text-cyber-cyan mt-0.5">{stats.eventsSent}</div>
         </div>
 
         <div className="p-3 rounded-lg bg-surface-elevated/40 border border-border/60">
-          <span className="text-[11px] font-mono text-slate-400 uppercase">In Buffer</span>
+          <span className="text-[11px] font-mono text-slate-400 uppercase">Buffered</span>
           <div className="text-lg font-mono font-bold text-cyber-amber mt-0.5">{stats.eventsBuffered}</div>
         </div>
 

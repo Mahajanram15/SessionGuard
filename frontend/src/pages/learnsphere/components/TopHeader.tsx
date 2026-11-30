@@ -54,14 +54,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Search your course..."
+              placeholder="Search Courses"
               className="w-full bg-white text-slate-800 text-sm font-medium rounded-full pl-11 pr-4 py-2.5 sm:py-3 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.02)] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all"
             />
           </div>
 
           <button
             onClick={() => setShowFilters(!showFilters)}
-            title="Toggle Category & Difficulty Filters"
+            title="Filters"
             className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border transition-all shrink-0 ${
               showFilters || hasActiveFilters
                 ? 'bg-purple-600 text-white border-purple-600 shadow-md shadow-purple-500/20'
@@ -76,7 +76,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div className="flex items-center space-x-3 sm:space-x-4 shrink-0">
           {/* Notifications */}
           <button
-            title="Notifications (2 New)"
+            title="Notifications"
             className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex items-center justify-center text-slate-600 hover:text-purple-600 hover:bg-slate-50 transition-colors relative"
           >
             <Bell className="w-4 h-4" />
@@ -90,7 +90,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </div>
             <div className="hidden md:flex flex-col text-left">
               <span className="text-xs font-bold text-slate-800 leading-tight">Alex Morgan</span>
-              <span className="text-[10px] text-purple-600 font-semibold font-mono">Pro Learner</span>
+              <span className="text-[10px] text-purple-600 font-semibold font-mono">Learner</span>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
           </div>
@@ -101,7 +101,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       {showFilters && (
         <div className="bg-white rounded-2xl p-4 border border-purple-100 shadow-md shadow-purple-900/5 flex flex-col space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Discipline Filter</span>
+            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Categories</span>
             {hasActiveFilters && (
               <button
                 onClick={() => {
@@ -110,7 +110,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 }}
                 className="text-[11px] text-purple-600 hover:text-purple-800 font-semibold"
               >
-                Reset Filters
+                Reset
               </button>
             )}
           </div>

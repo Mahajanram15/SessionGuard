@@ -19,28 +19,28 @@ interface TaskInstruction {
 
 const TASK_INSTRUCTIONS: Record<string, TaskInstruction> = {
   TASK_01: {
-    name: "Catalog Browsing & Product Inspection",
+    name: "Catalog Browsing",
     description: "Navigate to the catalog, inspect product cards, scroll specifications, and return home.",
     steps: [
-      "1. Move cursor across the Mouse Telemetry Zone to simulate pointer navigation.",
+      "1. Move cursor across the Mouse Zone to simulate pointer navigation.",
       "2. Click the 'Catalog Route' navigation button below.",
-      "3. Scroll inside the Scrollable Test Viewport.",
-      "4. Click on 'Standard Button' to simulate inspecting a product card.",
+      "3. Scroll inside the Scroll Viewport.",
+      "4. Click on 'Button' to simulate inspecting a product card.",
       "5. Click 'Landing Route' to return home."
     ]
   },
   TASK_02: {
-    name: "Search & Query Filtering",
+    name: "Search & Filter",
     description: "Focus search, type a non-sensitive query, inspect results, and scroll through listings.",
     steps: [
-      "1. Click inside the Interactive Typing Sandbox to focus.",
+      "1. Click inside the Typing Sandbox to focus.",
       "2. Type a non-sensitive query (e.g. 'laptop filter 16gb').",
-      "3. Scroll inside the Scrollable Viewport to review results.",
-      "4. Click 'Anchor Link' to inspect a result item."
+      "3. Scroll inside the Scroll Viewport to review results.",
+      "4. Click 'Link' to inspect a result item."
     ]
   },
   TASK_03: {
-    name: "Multi-Page Exploration & Form Interaction",
+    name: "Navigation & Forms",
     description: "Traverse multiple application routes, perform clicks, test keyboard cadences, and include natural pauses.",
     steps: [
       "1. Navigate across all 4 route buttons below (landing -> catalog -> cart -> checkout).",
@@ -403,7 +403,7 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
           <div className="flex items-center space-x-2.5">
             <ListChecks className="w-5 h-5 text-primary-400" />
             <div>
-              <span className="text-xs font-mono uppercase text-primary-400">Research Task Protocol</span>
+              <span className="text-xs font-mono uppercase text-primary-400">Task Protocol</span>
               <h2 className="text-base font-bold text-white tracking-tight">{currentTask.name} ({selectedTask})</h2>
             </div>
           </div>
@@ -425,7 +425,7 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
                 className="flex items-center space-x-1.5 px-3 py-1 rounded bg-cyber-amber hover:bg-amber-600 text-slate-950 font-semibold text-xs transition-colors shadow"
               >
                 <Bot className="w-3.5 h-3.5" />
-                <span>Run Automated Simulation</span>
+                <span>Run Bot Simulation</span>
               </button>
             )}
 
@@ -434,7 +434,7 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
               className="flex items-center space-x-1.5 px-3 py-1 rounded bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border text-xs transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export CSV Dataset</span>
+              <span>Export Dataset</span>
             </button>
           </div>
         </div>
@@ -463,10 +463,10 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
           <div className="flex items-center justify-between text-slate-300">
             <div className="flex items-center space-x-2">
               <Activity className="w-4 h-4 text-cyber-cyan" />
-              <span className="font-semibold text-white">Live Application API Telemetry (Experiment B)</span>
+              <span className="font-semibold text-white">API Telemetry</span>
             </div>
             <span className="text-[11px] text-slate-400">
-              Session: <span className="text-primary-300 font-bold">{sdk.getSessionId() || 'Inactive (Standby)'}</span>
+              Session: <span className="text-primary-300 font-bold">{sdk.getSessionId() || 'Inactive'}</span>
             </span>
           </div>
 
@@ -485,19 +485,19 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
               <div>
                 <span className="text-slate-400">Parameters Logged: </span>
                 <span className="text-primary-300">
-                  {lastApiTelemetry.param_keys?.length ? `params: [${lastApiTelemetry.param_keys.join(', ')}]` : lastApiTelemetry.payload_keys?.length ? `payload: [${lastApiTelemetry.payload_keys.join(', ')}]` : 'None (Keys only)'}
+                  {lastApiTelemetry.param_keys?.length ? `params: [${lastApiTelemetry.param_keys.join(', ')}]` : lastApiTelemetry.payload_keys?.length ? `payload: [${lastApiTelemetry.payload_keys.join(', ')}]` : 'None'}
                 </span>
               </div>
             </div>
           ) : (
             <div className="text-[11px] text-slate-400 italic pt-1 border-t border-border/50">
-              No application API requests dispatched in current session yet. Start session and perform task actions to observe live telemetry.
+              No API requests recorded in this session.
             </div>
           )}
 
           {apiActivityLog.length > 0 && (
             <div className="pt-1.5 border-t border-border/40 space-y-1">
-              <span className="text-[10px] uppercase text-slate-500 font-semibold tracking-wider">Recent Dispatched Activity:</span>
+              <span className="text-[10px] uppercase text-slate-500 font-semibold tracking-wider">Recent Calls:</span>
               <div className="flex flex-wrap gap-1.5">
                 {apiActivityLog.map((log, idx) => (
                   <span key={idx} className="px-2 py-0.5 rounded bg-surface border border-border/50 text-[10px] text-slate-300">
@@ -523,11 +523,11 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
         <div className="glass-panel p-6 rounded-xl space-y-4">
           <div className="flex items-center space-x-2 text-white font-semibold text-base border-b border-border/60 pb-3">
             <MousePointer className="w-4 h-4 text-cyber-cyan" />
-            <span>Mouse Dynamics & Click Classification</span>
+            <span>Mouse Dynamics</span>
           </div>
 
           <p className="text-xs text-slate-300">
-            Move pointer freely inside the interaction zone below. The SDK samples trajectory dynamics (~30Hz) and computes distance, velocity, acceleration, and angle deltas.
+            Samples pointer trajectory dynamics (~30Hz) and computes distance, velocity, acceleration, and angle deltas.
           </p>
 
           {/* Mouse Movement Canvas / Pad */}
@@ -535,22 +535,22 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
             className="h-40 rounded-lg border-2 border-dashed border-primary-500/40 bg-surface-elevated/40 flex flex-col items-center justify-center cursor-crosshair relative overflow-hidden group hover:border-primary-400 transition-colors"
           >
             <div className="text-xs font-mono text-slate-400 text-center pointer-events-none px-4">
-              <span className="text-primary-400 font-semibold">Mouse Telemetry Zone</span>
+              <span className="text-primary-400 font-semibold">Mouse Zone</span>
               <br />
-              <span className="text-[11px] text-slate-500">Move cursor or click here</span>
+              <span className="text-[11px] text-slate-500">Move or click here</span>
             </div>
           </div>
 
           {/* Click Classification Test Targets */}
           <div className="space-y-2">
-            <span className="text-xs font-mono text-slate-400 uppercase">Classified Click Elements:</span>
+            <span className="text-xs font-mono text-slate-400 uppercase">Click Targets:</span>
             <div className="flex flex-wrap gap-2.5">
               <button
                 onClick={handleStandardButtonClick}
                 className="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium transition-colors"
                 title="TASK_01: Product details (/api/products/details) | TASK_03: Add cart item (/api/cart/items)"
               >
-                Standard Button (Inspect Card)
+                Button
               </button>
 
               <a
@@ -559,15 +559,15 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
                 className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-slate-700 text-cyber-cyan border border-cyber-cyan/30 text-xs font-medium transition-colors inline-flex items-center"
                 title="TASK_02: Search filter (/api/search/filter)"
               >
-                Anchor Link (Filter Search)
+                Link
               </a>
 
               <select
                 onChange={(e) => handleSelectChange(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg bg-surface-elevated border border-border text-slate-200 text-xs font-mono"
               >
-                <option value="opt1">Sort: Relevance (Filter)</option>
-                <option value="opt2">Sort: Rating (Filter)</option>
+                <option value="opt1">Sort: Relevance</option>
+                <option value="opt2">Sort: Rating</option>
               </select>
             </div>
             <div className="text-[11px] font-mono text-slate-400 pt-1">
@@ -580,19 +580,19 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
         <div className="glass-panel p-6 rounded-xl space-y-4">
           <div className="flex items-center space-x-2 text-white font-semibold text-base border-b border-border/60 pb-3">
             <Key className="w-4 h-4 text-cyber-emerald" />
-            <span>Privacy-Preserving Keyboard Metadata</span>
+            <span>Keyboard Dynamics</span>
           </div>
 
           <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-800/40 text-xs text-emerald-300 flex items-start space-x-2.5">
             <Check className="w-4 h-4 text-cyber-emerald flex-shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              <strong>Zero Keystroke Content Capture:</strong> Type whatever you want. The SDK records only inter-key flight time (<span className="font-mono">flight_ms</span>) and dwell hold time (<span className="font-mono">dwell_ms</span>). Raw characters and typed words are permanently discarded.
+              <strong>Zero Keystroke Content Capture:</strong> Records only flight time and dwell duration. No characters are stored.
             </p>
           </div>
 
           <div className="space-y-2">
             <label className="text-xs font-mono text-slate-300">
-              Interactive Typing Sandbox (TASK_02 Search Query):
+              Typing Sandbox:
             </label>
             <div className="flex gap-2">
               <input
@@ -606,7 +606,7 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
                     handleSearchSubmit();
                   }
                 }}
-                placeholder="Type query and press Enter or click Search..."
+                placeholder="Type query..."
                 className="flex-1 px-3.5 py-2 rounded-lg bg-surface-elevated border border-border text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-primary-500 font-sans"
               />
               <button
@@ -620,12 +620,12 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
 
           <div className="p-3 rounded-lg bg-surface-elevated/40 border border-border/60 text-xs font-mono text-slate-400 space-y-1">
             <div className="flex justify-between">
-              <span>Keystrokes Typed:</span>
+              <span>Keystrokes:</span>
               <span className="text-white font-bold">{demoTextInput.length}</span>
             </div>
             <div className="flex justify-between">
-              <span>Payload Keystroke Characters:</span>
-              <span className="text-cyber-emerald font-bold uppercase">0 (STRICTLY OMITTED)</span>
+              <span>Recorded Characters:</span>
+              <span className="text-cyber-emerald font-bold uppercase">0 (None)</span>
             </div>
           </div>
         </div>
@@ -634,19 +634,19 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
         <div className="glass-panel p-6 rounded-xl space-y-4">
           <div className="flex items-center space-x-2 text-white font-semibold text-base border-b border-border/60 pb-3">
             <ArrowUpDown className="w-4 h-4 text-cyber-amber" />
-            <span>Scroll Dynamics & Burst Detection</span>
+            <span>Scroll Dynamics</span>
           </div>
 
           <p className="text-xs text-slate-300">
-            Scroll inside the overflow viewport below to trigger debounced scroll burst telemetry (direction, velocity, and delta deltas).
+            Scroll inside the viewport to trigger scroll burst telemetry (direction, velocity, and displacement).
           </p>
 
           <div className="h-36 overflow-y-auto p-4 rounded-lg bg-surface-elevated/50 border border-border/60 space-y-3 font-mono text-xs text-slate-400">
-            <p className="text-slate-300 font-semibold">[Scrollable Test Viewport]</p>
+            <p className="text-slate-300 font-semibold">[Scroll Viewport]</p>
             <p>1. Scroll down to generate downward displacement.</p>
             <p>2. Pause to trigger scroll burst finalization.</p>
             <p>3. Scroll back up to test direction inversion frequency.</p>
-            <p>4. SDK throttles rapid events to ~100ms intervals to optimize bandwidth.</p>
+            <p>4. SDK throttles rapid events to ~100ms intervals.</p>
             <p>5. End of test buffer reached.</p>
           </div>
         </div>
@@ -655,11 +655,11 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
         <div className="glass-panel p-6 rounded-xl space-y-4">
           <div className="flex items-center space-x-2 text-white font-semibold text-base border-b border-border/60 pb-3">
             <Compass className="w-4 h-4 text-primary-400" />
-            <span>Session Sequence Route Simulation</span>
+            <span>Route Navigation</span>
           </div>
 
           <p className="text-xs text-slate-300">
-            Simulates SPA route transitions to construct session sequence vectors $(S_1 \to S_2 \to S_3)$ with dwell timing for the Markov Sequence engine.
+            Simulates route transitions to construct sequence vectors $(S_1 \to S_2 \to S_3)$ with dwell timing.
           </p>
 
           <div className="grid grid-cols-2 gap-2">
@@ -684,7 +684,7 @@ export const TelemetryDemoPage: React.FC<TelemetryDemoPageProps> = ({
           </div>
 
           <div className="text-[11px] font-mono text-slate-400">
-            Current Sequence Step: <span className="text-white font-bold">{activeRoute}</span>
+            Current Route: <span className="text-white font-bold">{activeRoute}</span>
           </div>
         </div>
       </div>

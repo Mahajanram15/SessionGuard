@@ -28,9 +28,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
         <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto mb-3">
           <HelpCircle className="w-6 h-6" />
         </div>
-        <h4 className="text-sm font-bold text-slate-800">No Knowledge Check for this Module</h4>
+        <h4 className="text-sm font-bold text-slate-800">No Quiz</h4>
         <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-          This lesson focuses on conceptual architecture and foundational principles. Review the summary and mark the lesson as completed to proceed.
+          Review the lesson and mark complete to proceed.
         </p>
       </div>
     );
@@ -102,21 +102,17 @@ export const QuizView: React.FC<QuizViewProps> = ({
         </div>
 
         <h3 className="text-base font-extrabold text-slate-900">
-          {isPassing ? 'Knowledge Check Passed!' : 'Review Recommended'}
+          {isPassing ? 'Quiz Passed' : 'Review Needed'}
         </h3>
         <p className="text-xs text-slate-500 mt-1">
-          You scored <strong className="text-purple-700 font-mono text-sm">{scorePercent}%</strong> ({correctCount} of {totalQuestions} correct)
+          Score: <strong className="text-purple-700 font-mono text-sm">{scorePercent}%</strong> ({correctCount} of {totalQuestions} correct)
         </p>
 
         <span className={`mt-3 px-3 py-1 rounded-full text-xs font-bold font-mono ${
           isPassing ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
         }`}>
-          {isPassing ? 'STATUS: MASTERY CONFIRMED' : 'STATUS: REVIEW CONCEPTS'}
+          {isPassing ? 'PASSED' : 'NEEDS REVIEW'}
         </span>
-
-        <p className="text-[11px] text-slate-400 mt-3 font-mono">
-          Session-local evaluation &bull; Zero external answer transmission
-        </p>
 
         <div className="mt-5 flex items-center space-x-3">
           <button
@@ -124,7 +120,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
             className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50 transition-all inline-flex items-center space-x-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Retake Quiz</span>
+            <span>Retry</span>
           </button>
         </div>
       </div>
@@ -147,11 +143,11 @@ export const QuizView: React.FC<QuizViewProps> = ({
         <div className="flex items-center space-x-3">
           {previousAttempt && (
             <span className="text-[11px] font-mono text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-              Best Score: {previousAttempt.score}%
+              Best: {previousAttempt.score}%
             </span>
           )}
           <span className="text-xs font-bold text-purple-700 font-mono bg-purple-50 px-2.5 py-1 rounded-full border border-purple-100">
-            Question {currentIdx + 1} of {totalQuestions}
+            {currentIdx + 1} of {totalQuestions}
           </span>
         </div>
       </div>
@@ -244,7 +240,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
       {/* Action Footer */}
       <div className="pt-2 flex items-center justify-between border-t border-slate-100">
         <span className="text-[11px] text-slate-400 font-mono">
-          {isSubmitted ? 'Feedback evaluated' : 'Select an answer to submit'}
+          {isSubmitted ? '' : 'Select an answer'}
         </span>
 
         {!isSubmitted ? (
@@ -257,14 +253,14 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 : 'bg-slate-100 text-slate-400 cursor-not-allowed'
             }`}
           >
-            Check Answer
+            Submit
           </button>
         ) : (
           <button
             onClick={handleNextQuestion}
             className="px-5 py-2.5 rounded-full text-xs font-bold bg-[#6941C6] hover:bg-[#53389E] text-white shadow-md shadow-purple-600/20 hover:shadow-lg transition-all inline-flex items-center space-x-1.5 cursor-pointer"
           >
-            <span>{currentIdx + 1 < totalQuestions ? 'Next Question' : 'View Summary'}</span>
+            <span>{currentIdx + 1 < totalQuestions ? 'Next' : 'Results'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}

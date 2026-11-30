@@ -28,8 +28,7 @@ export const LearningChart: React.FC = () => {
       {/* Header with Title, Tabs, and Dropdown */}
       <div className="flex items-center justify-between pb-1 border-b border-slate-50">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">Your statistics</h3>
-          <p className="text-[10px] text-slate-400">Illustrative learning activity</p>
+          <h3 className="text-sm font-bold text-slate-900">Statistics</h3>
         </div>
 
         <div className="flex items-center space-x-2">
@@ -58,7 +57,7 @@ export const LearningChart: React.FC = () => {
               : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          Learning Hours
+          Hours
         </button>
         <button
           onClick={() => setActiveMetric('courses')}
@@ -68,7 +67,7 @@ export const LearningChart: React.FC = () => {
               : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          My Courses
+          Courses
         </button>
       </div>
 

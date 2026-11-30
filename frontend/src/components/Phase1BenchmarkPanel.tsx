@@ -132,7 +132,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
       <div className="glass-panel p-6 rounded-xl border border-border/80">
         <div className="flex items-center space-x-2 text-slate-400 text-xs font-mono">
           <Compass className="w-4 h-4 text-primary-400" />
-          <span>Select or inspect a session above to view Phase 1 Live Telemetry Benchmark diagnostics.</span>
+          <span>Select a session to view benchmark diagnostics.</span>
         </div>
       </div>
     );
@@ -150,14 +150,14 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-                  Phase 1 Live Telemetry Benchmark
+                  Phase 1 Benchmark
                 </h3>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
                   Frozen v2.1
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Scale-free motor dynamics feature extraction against frozen benchmark specification.
+                Scale-free motor features from benchmark spec.
               </p>
             </div>
           </div>
@@ -183,14 +183,11 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
           <div className="flex items-center space-x-2 font-bold text-amber-300">
             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
             <span className="tracking-wide uppercase text-[11px]">
-              Offline Benchmark Diagnostic — Not for Production Security Gating.
+              Benchmark Diagnostic (Offline Only)
             </span>
           </div>
           <p className="text-[11px] leading-relaxed text-amber-100/90">
-            Live browser SDK telemetry has known distribution differences from the offline dataset
-            (e.g., click/scroll interaction density, hardware polling rates, DOM layout context).
-            These extracted features are provided strictly for offline comparative diagnostics and must
-            never be used for production bot probability scoring or access control decisions.
+            Extracted strictly for offline comparative diagnostics. Not calibrated for live bot access control.
           </p>
         </div>
       </div>
@@ -199,8 +196,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
       {loading && (
         <div className="p-8 rounded-xl bg-surface-elevated/40 border border-border/60 flex flex-col items-center justify-center space-y-2 text-slate-300">
           <Loader2 className="w-6 h-6 animate-spin text-primary-400" />
-          <span className="text-xs font-mono">Extracting frozen Phase 1 benchmark features...</span>
-          <span className="text-[11px] text-slate-400">Processing stored session events through fail-closed telemetry adapter</span>
+          <span className="text-xs font-mono">Extracting features...</span>
         </div>
       )}
 
@@ -209,7 +205,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
         <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs space-y-2">
           <div className="flex items-center space-x-2 text-rose-300 font-bold">
             <XCircle className="w-4 h-4 shrink-0" />
-            <span>Benchmark Diagnostic Retrieval Failed</span>
+            <span>Benchmark Failed</span>
           </div>
           <p className="text-[11px] text-rose-100/90">{error}</p>
         </div>
@@ -219,9 +215,9 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
       {!loading && !error && !activeData && (
         <div className="p-6 rounded-xl bg-surface-elevated/40 border border-border/60 flex flex-col items-center justify-center space-y-2 text-slate-300 text-center">
           <Activity className="w-5 h-5 text-primary-400" />
-          <span className="text-xs font-mono">No benchmark diagnostics loaded for session {sessionId}.</span>
+          <span className="text-xs font-mono">No benchmark data for {sessionId}.</span>
           <p className="text-[11px] text-slate-400 max-w-md">
-            Click &quot;Inspect&quot; or &quot;Refresh&quot; to extract frozen Phase 1 features from this session&apos;s live telemetry events.
+            Click Inspect or Refresh to extract features.
           </p>
         </div>
       )}
@@ -255,7 +251,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                 </span>
                 <span className="text-slate-500">|</span>
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-slate-400">Extraction Suitability:</span>
+                  <span className="text-slate-400">Suitability:</span>
                   <span
                     className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded font-bold text-[11px] ${
                       isSuitable
@@ -271,7 +267,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                     ) : (
                       <>
                         <XCircle className="w-3 h-3 text-rose-400" />
-                        <span>UNSUITABLE (FAIL-CLOSED)</span>
+                        <span>UNSUITABLE</span>
                       </>
                     )}
                   </span>
@@ -279,7 +275,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
               </div>
 
               <div className="flex items-center space-x-2">
-                <span className="text-slate-400">Adapter Status:</span>
+                <span className="text-slate-400">Adapter:</span>
                 <span
                   className={`px-2 py-0.5 rounded font-bold text-[11px] ${
                     status === 'OK'
@@ -292,21 +288,18 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
               </div>
             </div>
 
-            {/* 5. Rejected Session State (Fail-Closed Callout) */}
+            {/* 5. Rejected Session State */}
             {(!isSuitable || !features) && (
               <div className="p-4 rounded-xl bg-surface-elevated/40 border border-rose-500/30 space-y-3">
                 <div className="flex items-start space-x-2.5">
                   <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <h4 className="text-xs font-bold text-rose-300 uppercase tracking-wider">
-                      Session Unsuitable for Phase 1 Feature Extraction
+                      Extraction Rejected
                     </h4>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
                       {activeData.rejection_reason ||
-                        'A sequence break or malformed movement event occurred during this session. To prevent calculating artificial step transitions across non-contiguous events or skewing normalized movement denominators, the Phase 1 live adapter has failed closed.'}
-                    </p>
-                    <p className="text-[10px] text-slate-400 font-mono pt-1">
-                      Guarantee: Partial-session feature vectors are strictly suppressed. No incomplete movement data is passed to benchmark extractors.
+                        'Sequence break detected. Phase 1 live adapter failed closed.'}
                     </p>
                   </div>
                 </div>
@@ -315,7 +308,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                 {diag && (
                   <div className="p-3 rounded-lg bg-surface/60 border border-border/60 text-xs font-mono space-y-2">
                     <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                      Preserved Movement Diagnostics (For Offline Audit)
+                      Movement Diagnostics
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div className="bg-surface/80 p-2 rounded border border-border/40">
@@ -353,7 +346,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                   <div className="flex items-center space-x-2">
                     <Activity className="w-3.5 h-3.5 text-primary-400" />
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                      11 Frozen Phase 1 Benchmark Features
+                      Benchmark Features
                     </span>
                   </div>
                   <span className="text-[10px] font-mono text-slate-400">
@@ -419,10 +412,7 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                 <div className="flex items-center space-x-2 pb-1 border-b border-border/50">
                   <Layers className="w-3.5 h-3.5 text-cyber-cyan" />
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                    Observation Counts &amp; Denominators
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    (Raw denominator bases for rate calculation)
+                    Observation Counts
                   </span>
                 </div>
 
@@ -466,11 +456,11 @@ export const Phase1BenchmarkPanel: React.FC<Phase1BenchmarkPanelProps> = ({
                   <div className="flex items-center space-x-2">
                     <Info className="w-3.5 h-3.5 text-slate-400" />
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                      Adapter Telemetry Diagnostics
+                      Adapter Diagnostics
                     </span>
                   </div>
                   <span className="text-[10px] text-slate-400">
-                    Wall Clock Span: {diag.wall_clock_span_ms != null ? `${diag.wall_clock_span_ms} ms` : 'N/A'}
+                    Span: {diag.wall_clock_span_ms != null ? `${diag.wall_clock_span_ms} ms` : 'N/A'}
                   </span>
                 </div>
 

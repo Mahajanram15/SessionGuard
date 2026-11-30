@@ -60,7 +60,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
             <div>
               <div className="flex items-center space-x-2 mb-1">
                 <span className="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold font-mono">
-                  Stage 6 Demo Integrity
+                  Integrity Check
                 </span>
                 <span className="text-xs text-slate-400">•</span>
                 <span className="text-xs text-slate-600 font-mono font-medium truncate max-w-[200px] sm:max-w-xs">
@@ -68,7 +68,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                 </span>
               </div>
               <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
-                Session Telemetry &amp; ML Inference Verification
+                Session Verification
               </h2>
             </div>
           </div>
@@ -83,46 +83,45 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
-          {/* STAGE 6 TASK 2: Clear Model Limitation Notice */}
+          {/* Model Limitation Notice */}
           {isExpB ? (
             <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-950 space-y-2">
               <div className="flex items-center space-x-2 text-indigo-800 font-bold text-xs uppercase tracking-wider">
                 <AlertTriangle className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>Experiment B (Kinematic Classifier) Demonstration Notice</span>
+                <span>Experiment B Notice</span>
               </div>
               <p className="text-xs leading-relaxed text-indigo-950">
-                This candidate model evaluates <strong className="font-mono font-bold">12 scale-free kinematic features</strong> (trajectory straightness, velocity dispersion, angular deviation, acceleration moments) and completely excludes event counts and session duration shortcuts.
+                Evaluates <strong className="font-mono font-bold">12 scale-free kinematic features</strong> (straightness, velocity dispersion, angular deviation, acceleration) excluding event counts.
               </p>
               <p className="text-[11px] leading-relaxed text-indigo-800/90">
-                <strong>Model Limitation:</strong> Reported scores are uncalibrated decision risk scores, not verified statistical probabilities. Candidate Experiment B has only been validated against the current synthetic bot profiles and requires broader human baseline studies before operational deployment.
+                <strong>Limitation:</strong> Uncalibrated risk scores validated on synthetic profiles. Broader human baselines needed.
               </p>
             </div>
           ) : (
             <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 space-y-2">
               <div className="flex items-center space-x-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Model Limitation &amp; Demonstration Notice</span>
+                <span>Model Limitation</span>
               </div>
               <p className="text-xs leading-relaxed text-amber-900">
-                This frozen Experiment A demonstration model relies overwhelmingly on{' '}
-                <strong className="font-mono font-bold">mouse_event_count</strong> (all 35 decision tree splits trigger at &lt; 72 samples). Short demonstration sessions are classified as automated regardless of other behavioral differences (such as natural velocity variance or typing cadence).
+                Experiment A model relies on <strong className="font-mono font-bold">mouse_event_count</strong> splits (&lt; 72 samples). Short sessions classify as automated regardless of velocity variance.
               </p>
               <p className="text-[11px] leading-relaxed text-amber-800/90">
-                The reported score is an uncalibrated raw model output, not a verified probability that a person is a bot. The model is a pilot artifact and is not production-ready for operational security enforcement without broader, independently validated data.
+                Uncalibrated raw output for pilot demonstration. Not for operational security gating.
               </p>
             </div>
           )}
 
-          {/* STAGE 6 TASK 4: Separate Intended Scenario from Model Prediction */}
+          {/* Separate Intended Scenario from Model Prediction */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {/* Operator Scenario Context Card */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                  1. Demo Execution Scenario
+                  Execution Scenario
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-semibold">
-                  Test Parameter
+                  Scenario
                 </span>
               </div>
               <div className="flex items-center space-x-2">
@@ -132,8 +131,8 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                       <User className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-slate-900">Manual Operator</div>
-                      <div className="text-[11px] text-slate-500">Interactive LearnSphere browsing &amp; quizzes</div>
+                      <div className="text-sm font-bold text-slate-900">Manual Session</div>
+                      <div className="text-[11px] text-slate-500">Interactive browsing &amp; quizzes</div>
                     </div>
                   </>
                 ) : (
@@ -142,14 +141,14 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                       <Bot className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-slate-900">Synthetic Bot Automation</div>
-                      <div className="text-[11px] text-slate-500">Deterministic linear trajectory script</div>
+                      <div className="text-sm font-bold text-slate-900">Synthetic Bot</div>
+                      <div className="text-[11px] text-slate-500">Deterministic linear trajectory</div>
                     </div>
                   </>
                 )}
               </div>
               <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200/60 leading-tight">
-                <strong>Scenario Context:</strong> Describes how the operator ran this local test session. It is not the model&apos;s conclusion and is not passed to the inference engine.
+                <strong>Scenario:</strong> Describes how the test was run. Not used for model inference.
               </p>
             </div>
 
@@ -157,7 +156,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
             <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-col justify-between space-y-2 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                  {isExpB ? '2. Candidate Exp B (Kinematic) Output' : '2. Frozen Exp A (Count Baseline) Output'}
+                  {isExpB ? 'Model Output (Exp B)' : 'Model Output (Exp A)'}
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-mono">
                   Threshold: {ml?.decision_threshold?.toFixed(2) || '0.50'}
@@ -174,19 +173,19 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                   {ml?.predicted_class || 'UNKNOWN'}
                 </span>
                 <div className="text-xs font-mono text-slate-300">
-                  <span>{isExpB ? 'Kinematic Risk (Auto): ' : 'Uncalibrated Score (Auto): '}</span>
+                  <span>Score (Auto): </span>
                   <span className="font-bold text-rose-400">
                     {probAuto !== null ? `${(probAuto * 100).toFixed(1)}%` : 'N/A'}
                   </span>
                   <span className="mx-1.5 text-slate-500">|</span>
-                  <span>{isExpB ? 'Kinematic Risk (Human): ' : 'Uncalibrated Score (Human): '}</span>
+                  <span>Score (Human): </span>
                   <span className="font-bold text-emerald-400">
                     {probHuman !== null ? `${(probHuman * 100).toFixed(1)}%` : 'N/A'}
                   </span>
                 </div>
               </div>
               <p className="text-[10px] text-slate-400 pt-1 border-t border-white/10 leading-tight">
-                <strong>Independent Output:</strong> Computed strictly on the {isExpB ? '12 kinematic features' : '64-feature vector'}. It is not inferred from or linked to test scenario metadata.
+                <strong>Output:</strong> Computed from behavioral feature vector.
               </p>
             </div>
           </div>
@@ -194,23 +193,23 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
           {/* Telemetry & Pipeline Readiness Metrics */}
           <div className="grid grid-cols-3 gap-3">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase">Events Accepted</span>
+              <span className="text-[10px] text-slate-400 font-semibold uppercase">Events</span>
               <span className="text-xs font-bold text-slate-800 mt-1 font-mono">
-                {totalEvents} Telemetry Events
+                {totalEvents} Events
               </span>
             </div>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase">Feature Extraction</span>
+              <span className="text-[10px] text-slate-400 font-semibold uppercase">Features</span>
               {ml?.status === 'available' ? (
                 <span className="text-xs font-bold text-emerald-700 mt-1 flex items-center space-x-1 font-mono">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{isExpB ? '12 Kinematic Features Ready' : '64 Features Ready'}</span>
+                  <span>{isExpB ? '12 Kinematic' : '64 Features'}</span>
                 </span>
               ) : ml?.status === 'prediction_not_ready' ? (
                 <span className="text-xs font-bold text-amber-700 mt-1 flex items-center space-x-1 font-mono">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Finalization Pending</span>
+                  <span>Finalizing</span>
                 </span>
               ) : ml?.status === 'insufficient_telemetry' ? (
                 <span className="text-xs font-bold text-rose-700 mt-1 flex items-center space-x-1 font-mono">
@@ -220,34 +219,34 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
               ) : (
                 <span className="text-xs font-bold text-slate-500 mt-1 flex items-center space-x-1 font-mono">
                   <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Features Unavailable</span>
+                  <span>Unavailable</span>
                 </span>
               )}
             </div>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase">Model Version</span>
+              <span className="text-[10px] text-slate-400 font-semibold uppercase">Model</span>
               <span className="text-xs font-bold text-slate-800 mt-1 font-mono truncate">
                 {ml?.model_version || (isExpB ? '1.0.0-candidate (Exp B)' : '3.4.1 (Exp A)')}
               </span>
             </div>
           </div>
 
-          {/* STAGE 6 TASK 5: Multi-Signal Risk Score Explanation */}
+          {/* Multi-Signal Risk Score Explanation */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                <span>Behavioral Integrity Score: </span>
+                <span>Integrity Score: </span>
                 <span className="font-mono text-purple-700">
                   {riskData?.behavioral_integrity_score.toFixed(3) || '0.000'}
                 </span>
               </span>
               <p className="text-[11px] text-slate-500">
-                Consolidated heuristic multi-signal risk index [0.0 - 1.0]. Distinct from ML posterior probabilities.
+                Multi-signal risk index [0.0 - 1.0]. Distinct from ML probabilities.
               </p>
             </div>
             <div className="flex items-center space-x-2 shrink-0">
-              <span className="text-xs font-semibold text-slate-600">Policy Action:</span>
+              <span className="text-xs font-semibold text-slate-600">Decision:</span>
               <span
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold font-mono ${
                   riskData?.decision.action === 'BLOCK'
@@ -262,23 +261,23 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
             </div>
           </div>
 
-          {/* STAGE 6.1 TASK 2: Semantically Accurate Explanations */}
+          {/* Contributing Features */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center space-x-1.5">
                   <BarChart2 className="w-4 h-4 text-purple-600" />
-                  <span>{isExpB ? 'Contributing Behavioral Features (Experiment B Attribution)' : 'Contributing Behavioral Features (SHAP Model Attributions)'}</span>
+                  <span>Contributing Features</span>
                 </h4>
                 <p className="text-[10px] text-slate-500">
                   {isExpB
-                    ? 'Experiment B feature evaluations are based on scale-free kinematic trajectories. Tree SHAP is suppressed to avoid attribution leakage.'
-                    : 'SHAP values represent tree-split contributions to the model\'s log-odds score, not causal proof of user identity or intent.'}
+                    ? 'Experiment B evaluates kinematic trajectories. Tree SHAP is suppressed.'
+                    : 'SHAP values indicate feature contributions to the model score.'}
                 </p>
               </div>
               {explanationData && explanationData.ml_inference?.status === 'available' && !isExpB && (
                 <span className="text-[10px] text-slate-400 font-mono shrink-0">
-                  Non-Zero Contributors: {nonzeroContributions.length}
+                  Contributors: {nonzeroContributions.length}
                 </span>
               )}
             </div>
@@ -287,7 +286,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600 text-xs flex items-center space-x-2">
                 <HelpCircle className="w-4 h-4 text-purple-500 shrink-0" />
                 <span>
-                  Feature attribution explanations are not currently supported for Experiment B (Kinematic Classifier). Experiment A tree SHAP values are intentionally suppressed to prevent cross-model attribution leakage.
+                  Feature attributions are unavailable for Experiment B.
                 </span>
               </div>
             ) : !explanationData || explanationData.ml_inference?.status !== 'available' ? (
@@ -340,7 +339,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-500 text-xs flex items-center space-x-2">
                 <HelpCircle className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>
-                  No individual feature has a non-zero attribution for this prediction.
+                  No feature had non-zero attribution for this prediction.
                 </span>
               </div>
             )}
@@ -351,7 +350,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
         <div className="p-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center space-x-2 text-xs text-slate-500">
             <ShieldCheck className="w-4 h-4 text-purple-600" />
-            <span>Behavioral telemetry verified without transmitting student PII or quiz answers.</span>
+            <span>Telemetry verified without transmitting student PII or quiz answers.</span>
           </div>
 
           <div className="flex items-center space-x-2.5">
@@ -363,7 +362,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                 }}
                 className="px-4 py-2 rounded-full text-xs font-bold bg-white hover:bg-slate-100 text-purple-700 border border-purple-200 shadow-sm transition-all cursor-pointer flex items-center space-x-1.5"
               >
-                <span>View in System Matrix</span>
+                <span>System Matrix</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </button>
             )}
@@ -372,7 +371,7 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
               onClick={onClose}
               className="px-5 py-2 rounded-full text-xs font-bold bg-[#6941C6] hover:bg-[#53389E] text-white shadow-md shadow-purple-600/20 transition-all cursor-pointer"
             >
-              Close Verification
+              Close
             </button>
           </div>
         </div>
