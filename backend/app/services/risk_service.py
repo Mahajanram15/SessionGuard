@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import Dict, Any, Optional
+from datetime import datetime, timezone
+from typing import Dict, Any, Optional, List, Union
 from backend.app.schemas.risk import (
     RiskResponse,
     RiskSignals,
@@ -11,6 +11,28 @@ from backend.app.schemas.risk import (
 from backend.app.schemas.dashboard import DashboardStatsResponse, FlaggedSessionItem
 from backend.app.services.session_service import session_service
 
+def _normalize_utc_datetime(dt_val: Any) -> datetime:
+    """Safely converts string, int/float, or naive/aware datetime into timezone-aware UTC datetime."""
+    if dt_val is None:
+        return datetime.now(timezone.utc)
+    if isinstance(dt_val, str):
+        try:
+            clean_str = dt_val.replace("Z", "+00:00")
+            parsed = datetime.fromisoformat(clean_str)
+            return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
+        except Exception:
+            return datetime.now(timezone.utc)
+    if isinstance(dt_val, (int, float)):
+        try:
+            if dt_val > 1e11:  # Epoch milliseconds
+                return datetime.fromtimestamp(dt_val / 1000.0, tz=timezone.utc)
+            return datetime.fromtimestamp(dt_val, tz=timezone.utc)
+        except Exception:
+            return datetime.now(timezone.utc)
+    if isinstance(dt_val, datetime):
+        return dt_val.replace(tzinfo=timezone.utc) if dt_val.tzinfo is None else dt_val.astimezone(timezone.utc)
+    return datetime.now(timezone.utc)
+
 class RiskService:
     """
     Risk service orchestrating cross-layer behavioral score retrieval and explainability summaries.
@@ -19,7 +41,7 @@ class RiskService:
         self._mock_risk_store: Dict[str, Dict[str, Any]] = {}
 
     async def get_risk_score(self, session_id: str) -> RiskResponse:
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         session = session_service.get_session(session_id)
         from backend.app.services.ml_inference_service import ml_inference_service
         from backend.app.schemas.risk import ModelInferenceDetail
@@ -176,12 +198,7 @@ class RiskService:
                 dec = "ALLOW"
             decision_dist[dec] = decision_dist.get(dec, 0) + 1
 
-            ts = s.get("end_time") or s.get("start_time") or datetime.utcnow()
-            if isinstance(ts, str):
-                try:
-                    ts = datetime.fromisoformat(ts)
-                except Exception:
-                    ts = datetime.utcnow()
+            ts = _normalize_utc_datetime(s.get("end_time") or s.get("start_time"))
 
             pred_class = pred.get("predicted_class", "HUMAN" if s.get("collection_mode") != "AUTOMATED" else "AUTOMATED")
             flagged.append(
@@ -195,7 +212,7 @@ class RiskService:
             )
 
         avg_risk = round(total_risk / max(len(sessions), 1), 3)
-        flagged.sort(key=lambda x: x.timestamp, reverse=True)
+        flagged.sort(key=lambda x: _normalize_utc_datetime(x.timestamp), reverse=True)
 
         return DashboardStatsResponse(
             total_sessions=total,

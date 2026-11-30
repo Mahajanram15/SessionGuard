@@ -384,6 +384,88 @@ class TestStage4SimulationPipeline(unittest.TestCase):
         self.assertIn("recent_flagged_sessions", data)
         self.assertIsInstance(data["recent_flagged_sessions"], list)
 
+    def test_dashboard_stats_handles_mixed_naive_aware_and_none_timestamps(self):
+        """Regression test for dashboard stats sorting a mixture of naive, aware, string and None timestamps."""
+        from datetime import datetime, timezone, timedelta
+        from backend.app.services.session_service import session_service
+        from backend.app.services.risk_service import risk_service
+        import asyncio
+
+        # Inject simulated sessions with diverse timestamp formats into session_service._sessions
+        mock_sessions = {
+            "sess_test_naive": {
+                "session_id": "sess_test_naive",
+                "status": "COMPLETED",
+                "start_time": datetime(2026, 11, 30, 10, 0, 0),  # Naive
+                "end_time": datetime(2026, 11, 30, 10, 5, 0),    # Naive
+                "ml_prediction": {"probability_automated": 0.85, "predicted_class": "BOT"},
+            },
+            "sess_test_aware_utc": {
+                "session_id": "sess_test_aware_utc",
+                "status": "COMPLETED",
+                "start_time": datetime(2026, 11, 30, 11, 0, 0, tzinfo=timezone.utc),  # Aware UTC
+                "end_time": datetime(2026, 11, 30, 11, 5, 0, tzinfo=timezone.utc),
+                "ml_prediction": {"probability_automated": 0.20, "predicted_class": "HUMAN"},
+            },
+            "sess_test_aware_offset": {
+                "session_id": "sess_test_aware_offset",
+                "status": "COMPLETED",
+                "start_time": datetime(2026, 11, 30, 17, 30, 0, tzinfo=timezone(timedelta(hours=5, minutes=30))),  # Aware IST
+                "end_time": datetime(2026, 11, 30, 17, 35, 0, tzinfo=timezone(timedelta(hours=5, minutes=30))),
+                "ml_prediction": {"probability_automated": 0.45, "predicted_class": "UNCERTAIN"},
+            },
+            "sess_test_iso_string_z": {
+                "session_id": "sess_test_iso_string_z",
+                "status": "COMPLETED",
+                "start_time": "2026-11-30T09:00:00Z",
+                "end_time": "2026-11-30T09:10:00Z",
+                "ml_prediction": {"probability_automated": 0.90, "predicted_class": "BOT"},
+            },
+            "sess_test_iso_string_naive": {
+                "session_id": "sess_test_iso_string_naive",
+                "status": "COMPLETED",
+                "start_time": "2026-11-30T08:00:00",
+                "end_time": "2026-11-30T08:10:00",
+                "ml_prediction": {"probability_automated": 0.10, "predicted_class": "HUMAN"},
+            },
+            "sess_test_none_timestamps": {
+                "session_id": "sess_test_none_timestamps",
+                "status": "COMPLETED",
+                "start_time": None,
+                "end_time": None,
+                "ml_prediction": {"probability_automated": 0.75, "predicted_class": "BOT"},
+            },
+        }
+
+        orig_sessions = session_service._sessions.copy()
+        try:
+            session_service._sessions.update(mock_sessions)
+            # 1. Direct service call
+            stats_resp = asyncio.run(risk_service.get_dashboard_stats())
+            self.assertGreaterEqual(stats_resp.total_sessions, len(mock_sessions))
+            self.assertIsInstance(stats_resp.recent_flagged_sessions, list)
+            
+            # Verify timestamps in recent_flagged_sessions are timezone-aware UTC
+            for item in stats_resp.recent_flagged_sessions:
+                self.assertIsNotNone(item.timestamp.tzinfo)
+                self.assertEqual(item.timestamp.tzinfo, timezone.utc)
+
+            # Verify sorting order: descending by timestamp
+            timestamps = [item.timestamp for item in stats_resp.recent_flagged_sessions]
+            self.assertEqual(timestamps, sorted(timestamps, reverse=True))
+
+            # 2. HTTP Endpoint call
+            res = self.client.get("/api/dashboard/stats")
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertGreater(data["total_sessions"], 0)
+            self.assertIn("recent_flagged_sessions", data)
+            self.assertIsInstance(data["recent_flagged_sessions"], list)
+            # Ensure not placeholder
+            self.assertGreater(len(data["recent_flagged_sessions"]), 0)
+        finally:
+            session_service._sessions = orig_sessions
+
 
 if __name__ == "__main__":
     unittest.main()
