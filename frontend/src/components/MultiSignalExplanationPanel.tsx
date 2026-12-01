@@ -19,12 +19,21 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
 }) => {
   if (!explanation && !risk) return null;
 
-  const classification = explanation?.classification || (
-    risk?.decision.action === 'ALLOW' ? 'HUMAN' :
-    risk?.decision.action === 'BLOCK' ? 'BOT' : 'UNCERTAIN'
-  );
+  const classification: 'HUMAN' | 'AUTOMATED' | 'UNKNOWN' =
+    explanation?.classification === 'HUMAN'
+      ? 'HUMAN'
+      : explanation?.classification === 'AUTOMATED'
+      ? 'AUTOMATED'
+      : 'UNKNOWN';
 
-  const decision = risk?.decision.action || explanation?.decision || 'CHALLENGE';
+  const executionScenario =
+    explanation?.execution_scenario ||
+    (classification === 'HUMAN'
+      ? 'Manual Session'
+      : classification === 'AUTOMATED'
+      ? 'Synthetic Bot'
+      : 'Unknown');
+
   const integrityScore = risk?.behavioral_integrity_score ?? explanation?.behavioral_integrity_score ?? 0;
   const signals = risk?.signals;
 
@@ -41,14 +50,14 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
               classification === 'HUMAN'
                 ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                : classification === 'BOT'
+                : classification === 'AUTOMATED'
                 ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                 : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
             }`}
           >
             {classification === 'HUMAN' ? (
               <CheckCircle2 className="w-5 h-5" />
-            ) : classification === 'BOT' ? (
+            ) : classification === 'AUTOMATED' ? (
               <AlertTriangle className="w-5 h-5" />
             ) : (
               <HelpCircle className="w-5 h-5" />
@@ -64,7 +73,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
                 className={`px-2.5 py-0.5 rounded text-xs font-mono font-bold border ${
                   classification === 'HUMAN'
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : classification === 'BOT'
+                    : classification === 'AUTOMATED'
                     ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                     : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                 }`}
@@ -73,18 +82,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               </span>
             </div>
             <div className="text-xs text-slate-300 mt-0.5">
-              Decision:{' '}
-              <strong
-                className={`font-mono ${
-                  decision === 'ALLOW'
-                    ? 'text-emerald-400'
-                    : decision === 'BLOCK'
-                    ? 'text-rose-400'
-                    : 'text-amber-400'
-                }`}
-              >
-                {decision}
-              </strong>
+              Scenario: <strong className="text-slate-100">{executionScenario}</strong>
               {' '}• Risk Score: <strong className="font-mono text-white">{integrityScore.toFixed(3)}</strong>
             </div>
           </div>

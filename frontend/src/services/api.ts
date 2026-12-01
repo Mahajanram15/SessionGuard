@@ -93,22 +93,19 @@ export const apiClient = {
     return res.json();
   },
 
-  async getSessionReport(sessionId: string, format: 'json' | 'markdown' = 'json'): Promise<SessionReportResponse | string> {
-    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/report?format=${format}`);
+  async getSessionReport(sessionId: string): Promise<SessionReportResponse> {
+    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/report?format=json`);
     if (!res.ok) {
       if (res.status === 404) {
         throw new Error(`Session ${sessionId} not found`);
       }
       throw new Error(`Failed to generate report for session ${sessionId}`);
     }
-    if (format === 'markdown') {
-      return res.text();
-    }
     return res.json();
   },
 
-  async downloadSessionReport(sessionId: string, format: 'json' | 'markdown' = 'json'): Promise<void> {
-    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/report?format=${format}`);
+  async downloadSessionReport(sessionId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/report?format=pdf`);
     if (!res.ok) {
       if (res.status === 404) {
         throw new Error(`Session ${sessionId} not found`);
@@ -120,7 +117,7 @@ export const apiClient = {
     const a = document.createElement('a');
     a.style.display = 'none';
     a.href = url;
-    a.download = format === 'markdown' ? `crosstrace-report-${sessionId}.md` : `crosstrace-report-${sessionId}.json`;
+    a.download = `crosstrace-report-${sessionId}.pdf`;
     document.body.appendChild(a);
     a.click();
     window.URL.revokeObjectURL(url);

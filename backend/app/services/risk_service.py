@@ -64,6 +64,16 @@ class RiskService:
         self._mock_risk_store: Dict[str, Dict[str, Any]] = {}
         self._multi_signal_cache: Dict[str, Dict[str, Any]] = {}
 
+    def _get_eval_data(self, session_id: str, session: Optional[Dict[str, Any]], active_model: str) -> Dict[str, Any]:
+        from backend.app.services.behavior_evidence_service import behavior_evidence_service
+        cache_key = f"{session_id}:{active_model}"
+        if cache_key in self._multi_signal_cache:
+            return self._multi_signal_cache[cache_key]
+        eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+        if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
+            self._multi_signal_cache[cache_key] = eval_data
+        return eval_data
+
     async def get_risk_score(self, session_id: str) -> RiskResponse:
         now = datetime.now(timezone.utc)
         session = session_service.get_session(session_id)
@@ -119,13 +129,7 @@ class RiskService:
                 explanation_note=note,
             )
 
-        from backend.app.services.behavior_evidence_service import behavior_evidence_service
-        if session_id in self._multi_signal_cache:
-            eval_data = self._multi_signal_cache[session_id]
-        else:
-            eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
-            if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
-                self._multi_signal_cache[session_id] = eval_data
+        eval_data = self._get_eval_data(session_id, session, ml_inference_service.active_model)
 
         browser_score = eval_data["multi_signal_scores"]["browser_score"]
         api_score = eval_data["multi_signal_scores"]["api_anomaly_score"]
@@ -190,19 +194,14 @@ class RiskService:
                 )
             )
 
-        from backend.app.services.behavior_evidence_service import behavior_evidence_service
-        if session_id in self._multi_signal_cache:
-            eval_data = self._multi_signal_cache[session_id]
-        else:
-            eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
-            if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
-                self._multi_signal_cache[session_id] = eval_data
+        eval_data = self._get_eval_data(session_id, session, ml_inference_service.active_model)
 
         return ExplanationResponse(
             session_id=session_id,
             behavioral_integrity_score=risk.behavioral_integrity_score,
             decision=risk.decision.action,
             classification=eval_data.get("classification"),
+            execution_scenario=eval_data.get("execution_scenario"),
             shap_contributions=shap_contributions,
             rule_triggers=rules,
             ml_inference=risk.ml_inference,
@@ -221,14 +220,11 @@ class RiskService:
         total_risk = 0.0
         flagged: List[FlaggedSessionItem] = []
 
-        from backend.app.services.behavior_evidence_service import behavior_evidence_service
+        from backend.app.services.ml_inference_service import ml_inference_service
+        active_mod = ml_inference_service.active_model
 
         for s_id, s in sessions.items():
-            eval_data = self._multi_signal_cache.get(s_id)
-            if eval_data is None:
-                eval_data = behavior_evidence_service.evaluate_multi_signal_classification(s_id)
-                if isinstance(s, dict) and s.get("status") == "COMPLETED":
-                    self._multi_signal_cache[s_id] = eval_data
+            eval_data = self._get_eval_data(s_id, s, active_mod)
 
             integrity_score = float(eval_data.get("behavioral_integrity_score", 0.15))
             total_risk += integrity_score
@@ -253,7 +249,8 @@ class RiskService:
                     primary_reason=reason,
                     timestamp=ts,
                     start_time=start_dt,
-                    classification=str(eval_data.get("classification", "UNCERTAIN")),
+                    classification=str(eval_data.get("classification", "UNKNOWN")),
+                    execution_scenario=str(eval_data.get("execution_scenario", "Unknown")),
                 )
             )
 

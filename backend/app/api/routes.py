@@ -90,6 +90,7 @@ async def end_session(
         session_id=req.session_id,
         end_reason=req.end_reason or "USER_EXIT",
         collection_mode=req.collection_mode,
+        execution_scenario=req.execution_scenario,
         automation_condition=req.automation_condition,
         participant_id=req.participant_id,
         task_id=req.task_id,
@@ -224,17 +225,16 @@ async def get_session_api_calls(session_id: str):
 @router.get(
     "/session/{session_id}/report",
     status_code=status.HTTP_200_OK,
-    summary="Downloadable Per-Session Audit Report",
+    summary="Downloadable Per-Session PDF Audit Report",
 )
 async def get_session_report(
     session_id: str,
-    format: Literal["json", "markdown", "text"] = Query("json", description="Report output format ('json' or 'markdown')"),
+    format: Literal["pdf", "json"] = Query("pdf", description="Report output format ('pdf' or 'json')"),
 ):
     """
-    Generates a separate downloadable audit report for each session.
-    Contains classification (HUMAN/BOT/UNCERTAIN), model confidence, all 76 features,
-    behavioral evidence, API records, burst analysis, and data limitations.
-    Available for both HUMAN and BOT sessions.
+    Generates a separate downloadable PDF (default) or JSON audit report for each session.
+    Contains session ID, execution scenario, primary classification, integrity score, decision,
+    available behavioral metrics, API call summary, and score explanations.
     """
     from fastapi.responses import Response, JSONResponse
     session = session_service.get_session(session_id)
@@ -246,20 +246,20 @@ async def get_session_report(
     from backend.app.services.behavior_evidence_service import behavior_evidence_service
     report = behavior_evidence_service.generate_session_report(session_id)
 
-    if format in ("markdown", "text"):
-        md_text = behavior_evidence_service.format_session_report_markdown(report)
-        return Response(
-            content=md_text,
-            media_type="text/markdown; charset=utf-8",
+    if format == "json":
+        return JSONResponse(
+            content=report.model_dump(),
             headers={
-                "Content-Disposition": f'attachment; filename="crosstrace-report-{session_id}.md"'
+                "Content-Disposition": f'attachment; filename="crosstrace-report-{session_id}.json"'
             },
         )
 
-    return JSONResponse(
-        content=report.model_dump(),
+    pdf_bytes = behavior_evidence_service.generate_session_report_pdf(report)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="crosstrace-report-{session_id}.json"'
+            "Content-Disposition": f'attachment; filename="crosstrace-report-{session_id}.pdf"'
         },
     )
 

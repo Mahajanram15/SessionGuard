@@ -76,7 +76,8 @@ class SessionEvidenceSummary(BaseModel):
 class SessionReportResponse(BaseModel):
     session_id: str
     generated_at: str
-    classification: Literal["HUMAN", "BOT", "UNCERTAIN"]
+    execution_scenario: str = "Unknown"
+    classification: Literal["HUMAN", "AUTOMATED", "UNKNOWN", "BOT", "UNCERTAIN"]
     behavioral_integrity_score: float
     decision: Literal["ALLOW", "CHALLENGE", "RATE_LIMIT", "BLOCK"]
     decision_reason: str

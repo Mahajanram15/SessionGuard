@@ -5,7 +5,7 @@ Orchestrates:
 1. Multi-signal behavioral feature inspection across all 76 features.
 2. Per-session API call telemetry recording, frequency, and burst analysis.
 3. Multi-signal HUMAN / BOT / UNCERTAIN classification and explainability.
-4. Per-session downloadable audit report generation (JSON and Markdown).
+4. Per-session downloadable audit report generation (PDF and JSON).
 """
 
 from typing import List, Dict, Any, Optional, Tuple
@@ -217,36 +217,9 @@ class BehaviorEvidenceService:
         span_sec = max(1.0, span_ms / 1000.0)
         call_rate = round(total_calls / span_sec, 3)
 
-        # 4. Pattern identification
+        # 4. API calls are supporting telemetry only; do not emit human/automated behavior claims
         suspicious: List[str] = []
         human_like: List[str] = []
-
-        if rapid_100 > 0:
-            interval_str = f"{rapid_100} interval" if rapid_100 == 1 else f"{rapid_100} intervals"
-            suspicious.append(f"High-frequency API burst: {interval_str} ({rapid_100 + 1} requests) with less than 100ms inter-call spacing.")
-        elif burst_250 > 1:
-            suspicious.append(f"Clustered API burst: {burst_250} requests initiated within 250ms intervals.")
-
-        if call_rate > 5.0:
-            suspicious.append(f"Unusually high API request rate: {call_rate:.2f} calls/sec exceeds standard human navigation cadence.")
-
-        # Check repetitive endpoint calls
-        for ep, cnt in endpoint_freq.items():
-            if cnt >= 5 and total_calls > 5 and (cnt / total_calls) > 0.60:
-                suspicious.append(f"Repetitive endpoint consumption: '{ep}' called {cnt} times ({round(cnt/total_calls*100)}% of total calls).")
-
-        error_calls = sum(v for k, v in status_dist.items() if int(k) >= 400)
-        if error_calls > 0:
-            suspicious.append(f"API client errors observed: {error_calls} requests returned HTTP 4xx/5xx status codes.")
-
-        if mean_iv and mean_iv >= 1000.0 and rapid_100 == 0:
-            human_like.append(f"Paced interaction cadence: Average inter-call dwell of {mean_iv:.0f} ms matches human reading and decision delay.")
-
-        if len(endpoint_freq) > 1 and rapid_100 == 0:
-            human_like.append(f"Logical browsing navigation: Traversed {len(endpoint_freq)} distinct API endpoints across the user flow.")
-
-        if error_calls == 0 and total_calls > 0:
-            human_like.append(f"Clean API response fidelity: 100% of recorded requests ({total_calls} calls) returned successful HTTP status.")
 
         analysis = SessionApiAnalysis(
             total_calls=total_calls,
@@ -413,14 +386,11 @@ class BehaviorEvidenceService:
 
         # Channel A: Browser Motor Dynamics Score
         if prob_auto is not None:
-            # If genuine robotic trajectory is confirmed, elevate browser risk score
             if has_robotic_mouse:
                 browser_score = max(prob_auto, 0.88)
             elif has_natural_mouse:
-                browser_score = 0.12  # Calibrate down; corroborated as organic human interaction
+                browser_score = 0.12
             elif mouse_count < 20 and rapid_api_bursts == 0 and burst_250 == 0:
-                # Sparse / idle / low mouse count (< 72) with no robotic kinematics:
-                # Do NOT inherit model's 0.966 score caused solely by mouse_event_count < 72 split!
                 browser_score = 0.25 if total_events >= 5 else 0.20
             else:
                 browser_score = prob_auto
@@ -497,7 +467,7 @@ class BehaviorEvidenceService:
             else:
                 cross_disc = round(abs(browser_score - api_score) * 0.2, 3)
 
-        # 3. Multi-Signal Score Fusion & Discordance-Gated Integration
+        # 3. Multi-Signal Score Fusion & Policy Decision (weights and thresholds preserved)
         base_integrity = (
             0.35 * browser_score
             + 0.25 * api_score
@@ -510,60 +480,34 @@ class BehaviorEvidenceService:
         elif has_robotic_mouse:
             base_integrity = max(base_integrity, 0.78)
         elif cross_disc >= 0.70 and (rapid_api_bursts > 0 or burst_250 >= 2 or api_score >= 0.40):
-            # Mathematically grounded discordance gate: when cross-layer telemetry is decoupled (discordance >= 0.70)
-            # AND confirmed API anomaly patterns exist, elevate integrity score to reflect headless automation
             base_integrity = max(base_integrity, 0.72)
         elif cross_disc >= 0.60 or rapid_api_bursts > 0:
-            # When discordance is high between layers or rapid API bursts are observed, prevent false-human low-risk score
             base_integrity = max(base_integrity, 0.35)
 
         integrity_score = round(base_integrity, 3)
 
-        # 4. Multi-Signal Classification & Uncertainty Preservation
-        if ua_bot_detected:
-            classification = "BOT"
+        if integrity_score >= 0.70:
             decision_action = "BLOCK"
-            reason = f"Authoritative automated User-Agent signature recognized: '{user_agent[:60]}' — policy block enacted."
-        elif has_robotic_mouse:
-            classification = "BOT"
-            decision_action = "BLOCK"
-            if rapid_api_bursts > 0:
-                reason = f"Correlated multimodal automation: robotic pointer kinematics combined with {rapid_api_bursts} rapid API burst(s)."
-            else:
-                reason = f"Robotic pointer trajectory detected: invariant velocity and linear kinematics ({mouse_count} events, straightness: {straightness:.2f})."
-        elif (total_events < 5 or cross_disc >= 0.70) and (rapid_api_bursts > 0 or burst_250 >= 2 or (total_api_calls >= 3 and api_score >= 0.40)):
-            classification = "BOT"
-            decision_action = "BLOCK" if integrity_score >= 0.70 else "CHALLENGE"
-            if rapid_api_bursts > 0:
-                reason = f"Repeated rapid API requests ({rapid_api_bursts} burst(s) <100ms) without corresponding browser telemetry."
-            elif burst_250 >= 2:
-                reason = f"High API burst frequency ({burst_250} burst(s) <250ms) without corresponding browser telemetry."
-            else:
-                reason = f"Repeated automated API requests ({total_api_calls} calls, anomaly: {api_score:.2f}) without corresponding browser telemetry."
-        elif total_events < 20 and not (has_natural_mouse and (click_count > 0 or scroll_count > 0 or key_count > 0)):
-            # Correct Uncertainty Preservation: sessions with insufficient interaction telemetry lack sufficient behavioral evidence
-            classification = "UNCERTAIN"
-            decision_action = "CHALLENGE"
-            if total_events == 0:
-                reason = "Insufficient interaction telemetry: session idle with zero behavioral events — uncertainty preserved."
-            elif total_api_calls == 0:
-                reason = f"Insufficient behavioral interaction ({total_events} UI event(s)) — uncertainty preserved."
-            elif total_api_calls <= 2:
-                reason = f"API-only activity with insufficient evidence ({total_events} UI event(s), {total_api_calls} API call(s)) — uncertainty preserved."
-            else:
-                reason = f"Decoupled API activity without sufficient browser telemetry ({total_events} UI event(s), {total_api_calls} API call(s)) — uncertainty preserved."
-        elif integrity_score >= 0.70:
-            classification = "BOT"
-            decision_action = "BLOCK"
-            reason = f"Automated behavior detected: elevated multi-signal integrity score ({integrity_score:.3f}) exceeding risk threshold."
+            reason = f"Elevated behavioral integrity score ({integrity_score:.3f}) exceeding risk threshold."
         elif integrity_score >= 0.35:
-            classification = "UNCERTAIN"
             decision_action = "CHALLENGE"
             reason = f"Indeterminate risk spectrum ({integrity_score:.3f}): mixed behavioral signals detected."
         else:
-            classification = "HUMAN"
             decision_action = "ALLOW"
-            reason = f"Normal correlated behavioral dynamics: low automated probability ({integrity_score:.3f})."
+            reason = f"Normal correlated behavioral dynamics ({integrity_score:.3f})."
+
+        # 4. Authoritative Primary Classification from Recorded Execution Scenario (never inferred)
+        raw_scenario = str(session.get("execution_scenario") or "").strip()
+        raw_mode = str(session.get("collection_mode") or "").strip().upper()
+        if raw_mode == "HUMAN" or raw_scenario.lower() == "manual session":
+            classification = "HUMAN"
+            execution_scenario = raw_scenario or "Manual Session"
+        elif raw_mode == "AUTOMATED" or raw_scenario.lower() in ("synthetic bot", "automated"):
+            classification = "AUTOMATED"
+            execution_scenario = raw_scenario or "Synthetic Bot"
+        else:
+            classification = "UNKNOWN"
+            execution_scenario = raw_scenario or "Unknown"
 
         # 5. Compile Evidence Observations
         main_reasons: List[str] = [reason]
@@ -571,7 +515,7 @@ class BehaviorEvidenceService:
         suspicious_obs: List[str] = []
         limitations: List[str] = []
 
-        # Populate human-like observations strictly from verified recorded telemetry
+        # Populate browser observations strictly from verified recorded UI telemetry
         vel_std = features_dict.get("mouse_std_velocity", 0.0)
         if mouse_count >= 2 and vel_std is not None and vel_std > 0.03:
             human_obs.append(f"Natural motor velocity variance observed (dispersion: {vel_std:.3f} px/ms).")
@@ -590,10 +534,7 @@ class BehaviorEvidenceService:
             typing_speed = float(features_dict.get("typing_speed") or 0.0)
             human_obs.append(f"Physical keystroke cadence registered ({key_count} key events, {typing_speed:.1f} cps).")
 
-        if api_analysis.human_like_patterns:
-            human_obs.extend(api_analysis.human_like_patterns)
-
-        # Populate anomaly observations strictly from verified recorded telemetry
+        # Populate anomaly observations strictly from verified recorded UI/UA telemetry (API calls remain supporting telemetry only)
         user_agent = str(session.get("user_agent", ""))
         if ua_bot_detected:
             suspicious_obs.append(f"Automated client signature detected in User-Agent header: '{user_agent[:60]}'.")
@@ -603,9 +544,6 @@ class BehaviorEvidenceService:
 
         if cross_disc >= 0.60:
             suspicious_obs.append(f"Cross-layer telemetry decoupling: high divergence between browser interactions and backend requests (discordance: {cross_disc:.3f}).")
-
-        if api_analysis.suspicious_patterns:
-            suspicious_obs.extend(api_analysis.suspicious_patterns)
 
         # Populate limitations and missing signals
         if total_events < 5:
@@ -680,6 +618,7 @@ class BehaviorEvidenceService:
 
         return {
             "session_id": session_id,
+            "execution_scenario": execution_scenario,
             "classification": classification,
             "behavioral_integrity_score": integrity_score,
             "decision": decision_action,
@@ -695,7 +634,7 @@ class BehaviorEvidenceService:
 
     def generate_session_report(self, session_id: str) -> SessionReportResponse:
         """
-        Generates a complete, separate per-session report containing all 9 required sections.
+        Generates a complete, separate per-session report containing all required sections.
         """
         now_str = datetime.now(timezone.utc).isoformat()
         eval_data = self.evaluate_multi_signal_classification(session_id)
@@ -705,6 +644,7 @@ class BehaviorEvidenceService:
         return SessionReportResponse(
             session_id=session_id,
             generated_at=now_str,
+            execution_scenario=eval_data["execution_scenario"],
             classification=eval_data["classification"],
             behavioral_integrity_score=eval_data["behavioral_integrity_score"],
             decision=eval_data["decision"],
@@ -720,144 +660,206 @@ class BehaviorEvidenceService:
             unavailable_signals_and_limitations=eval_data["unavailable_signals_and_limitations"],
         )
 
-    def format_session_report_markdown(self, report: SessionReportResponse) -> str:
+    def generate_session_report_pdf(self, report: SessionReportResponse) -> bytes:
         """
-        Formats the session report as a comprehensive Markdown audit report.
+        Generates a cleanly formatted PDF audit report for an individual session.
         """
-        lines = [
-            f"# CrossTrace Behavioral Integrity & Classification Audit Report",
-            f"",
-            f"- **Session ID:** `{report.session_id}`",
-            f"- **Generated At:** {report.generated_at}",
-            f"- **Classification:** **{report.classification}**",
-            f"- **Behavioral Integrity Score:** `{report.behavioral_integrity_score:.3f}` [0.0 - 1.0]",
-            f"- **Policy Decision:** `{report.decision}`",
-            f"- **Decision Reason:** {report.decision_reason}",
-            f"",
-            f"---",
-            f"",
-            f"## 1. Multi-Signal Classification & Model Output",
-            f"",
-            f"| Metric | Value |",
-            f"| :--- | :--- |",
-            f"| **Active Model** | `{report.model_output.get('active_model')}` |",
-            f"| **Model Status** | `{report.model_output.get('status')}` |",
-            f"| **Model Version** | `{report.model_output.get('model_version') or 'N/A'}` |",
-            f"| **Predicted Class** | `{report.model_output.get('predicted_class') or 'N/A'}` |",
-            f"| **Human Probability** | `{report.model_output.get('probability_human') if report.model_output.get('probability_human') is not None else 'N/A'}` |",
-            f"| **Automated Probability** | `{report.model_output.get('probability_automated') if report.model_output.get('probability_automated') is not None else 'N/A'}` |",
-            f"| **Decision Threshold** | `{report.model_output.get('decision_threshold') or '0.50'}` |",
-            f"",
-            f"### Multi-Signal Risk Decomposition",
-            f"",
-            f"| Signal Component | Anomaly Score [0.0 - 1.0] | Description |",
-            f"| :--- | :--- | :--- |",
-            f"| **Browser Motor Dynamics** | `{report.multi_signal_scores.get('browser_score', 0):.3f}` | Pointer velocity dispersion, acceleration, path curvature |",
-            f"| **API Anomaly Score** | `{report.multi_signal_scores.get('api_anomaly_score', 0):.3f}` | Repetitive endpoint consumption, client errors |",
-            f"| **Sequence Transition** | `{report.multi_signal_scores.get('sequence_score', 0):.3f}` | Page dwell times, navigation without click actions |",
-            f"| **API Structural Complexity** | `{report.multi_signal_scores.get('api_structure_score', 0):.3f}` | Payload and query parameter complexity |",
-            f"| **Interaction Frequency** | `{report.multi_signal_scores.get('frequency_score', 0):.3f}` | Events/sec and API request burstiness |",
-            f"| **Cross-Layer Discordance** | `{report.multi_signal_scores.get('cross_layer_discordance', 0):.3f}` | Divergence between UI motor activity and backend requests |",
-            f"",
-            f"---",
-            f"",
-            f"## 2. Main Classification Reasons & Observations",
-            f"",
-            f"### Primary Reasons",
+        from io import BytesIO
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import letter
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import inch
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+        buf = BytesIO()
+        doc = SimpleDocTemplate(
+            buf,
+            pagesize=letter,
+            leftMargin=0.55 * inch,
+            rightMargin=0.55 * inch,
+            topMargin=0.55 * inch,
+            bottomMargin=0.55 * inch,
+            title=f"CrossTrace Session Report - {report.session_id}",
+        )
+
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            "ReportTitle",
+            parent=styles["Heading1"],
+            fontSize=16,
+            leading=20,
+            textColor=colors.HexColor("#1e1b4b"),
+            spaceAfter=4,
+        )
+        section_style = ParagraphStyle(
+            "SectionHeading",
+            parent=styles["Heading2"],
+            fontSize=11,
+            leading=15,
+            textColor=colors.HexColor("#4c1d95"),
+            spaceBefore=10,
+            spaceAfter=6,
+        )
+        cell_style = ParagraphStyle(
+            "TableCell",
+            parent=styles["Normal"],
+            fontSize=8.5,
+            leading=11,
+            textColor=colors.HexColor("#1e293b"),
+        )
+        header_cell_style = ParagraphStyle(
+            "TableHeaderCell",
+            parent=styles["Normal"],
+            fontSize=8.5,
+            leading=11,
+            fontName="Helvetica-Bold",
+            textColor=colors.white,
+        )
+
+        elements = [
+            Paragraph("CrossTrace Session Audit Report", title_style),
+            Paragraph(
+                f"Session ID: <b>{report.session_id}</b> &nbsp;|&nbsp; Generated: {report.generated_at}",
+                ParagraphStyle("SubTitle", parent=styles["Normal"], fontSize=8.5, textColor=colors.HexColor("#475569"), spaceAfter=10),
+            ),
         ]
 
-        for r in report.main_reasons:
-            lines.append(f"- {r}")
+        # 1. Session Summary
+        elements.append(Paragraph("1. Session Overview", section_style))
+        summary_rows = [
+            [Paragraph("Field", header_cell_style), Paragraph("Value", header_cell_style)],
+            [Paragraph("Session ID", cell_style), Paragraph(report.session_id, cell_style)],
+            [Paragraph("Execution Scenario", cell_style), Paragraph(report.execution_scenario, cell_style)],
+            [Paragraph("Primary Classification", cell_style), Paragraph(f"<b>{report.classification}</b>", cell_style)],
+            [Paragraph("Integrity Score", cell_style), Paragraph(f"{report.behavioral_integrity_score:.3f}", cell_style)],
+            [Paragraph("Policy Decision", cell_style), Paragraph(report.decision, cell_style)],
+        ]
+        summary_tbl = Table(summary_rows, colWidths=[2.0 * inch, 5.4 * inch], repeatRows=1)
+        summary_tbl.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4c1d95")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        elements.append(summary_tbl)
 
-        lines.extend([
-            f"",
-            f"### Human-Like Behavioral Observations",
-        ])
-        if report.human_like_observations:
-            for obs in report.human_like_observations:
-                lines.append(f"- [x] {obs}")
-        else:
-            lines.append("- *No verified human-like motor patterns observed in captured telemetry.*")
+        # 2. Scores & Explanations
+        elements.append(Paragraph("2. Behavioral Scores & Score Explanations", section_style))
+        ms = report.multi_signal_scores
+        score_rows = [
+            [Paragraph("Score Name", header_cell_style), Paragraph("Value", header_cell_style), Paragraph("Explanation", header_cell_style)],
+            [Paragraph("Integrity Score", cell_style), Paragraph(f"{report.behavioral_integrity_score:.3f}", cell_style), Paragraph("Overall behavioral risk score from 0 to 1; higher values indicate greater risk.", cell_style)],
+            [Paragraph("Browser Motor", cell_style), Paragraph(f"{ms.get('browser_score', 0.0):.3f}", cell_style), Paragraph("Measures unusual mouse movement and interaction patterns.", cell_style)],
+            [Paragraph("API Anomaly", cell_style), Paragraph(f"{ms.get('api_anomaly_score', 0.0):.3f}", cell_style), Paragraph("Measures unusual API request behavior.", cell_style)],
+            [Paragraph("Navigation Sequence", cell_style), Paragraph(f"{ms.get('sequence_score', 0.0):.3f}", cell_style), Paragraph("Measures unusual page-navigation patterns.", cell_style)],
+            [Paragraph("Call Structure", cell_style), Paragraph(f"{ms.get('api_structure_score', 0.0):.3f}", cell_style), Paragraph("Measures unusual API call sequences and structure.", cell_style)],
+            [Paragraph("Burst Frequency", cell_style), Paragraph(f"{ms.get('frequency_score', 0.0):.3f}", cell_style), Paragraph("Measures how frequently API requests occur in short intervals.", cell_style)],
+            [Paragraph("Discordance", cell_style), Paragraph(f"{ms.get('cross_layer_discordance', 0.0):.3f}", cell_style), Paragraph("Measures disagreement between browser and API behavior.", cell_style)],
+            [Paragraph("Risk Score", cell_style), Paragraph(f"{report.behavioral_integrity_score:.3f}", cell_style), Paragraph("Combined risk value used by the existing policy decision.", cell_style)],
+        ]
+        if report.model_output.get("status") == "available" and report.model_output.get("probability_automated") is not None:
+            p_auto = float(report.model_output["probability_automated"])
+            score_rows.append([
+                Paragraph("Model Score", cell_style),
+                Paragraph(f"{p_auto:.4f}", cell_style),
+                Paragraph("Raw output from the ML model; not a calibrated probability.", cell_style),
+            ])
+        score_tbl = Table(score_rows, colWidths=[1.6 * inch, 0.8 * inch, 5.0 * inch], repeatRows=1)
+        score_tbl.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#334155")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        elements.append(score_tbl)
 
-        lines.extend([
-            f"",
-            f"### Suspicious Behavioral Observations",
-        ])
-        if report.suspicious_observations:
-            for obs in report.suspicious_observations:
-                lines.append(f"- [!] {obs}")
-        else:
-            lines.append("- *No automated anomaly or suspicious patterns identified.*")
-
-        lines.extend([
-            f"",
-            f"### Telemetry Limitations & Signals Not Captured",
-        ])
-        if report.unavailable_signals_and_limitations:
-            for lim in report.unavailable_signals_and_limitations:
-                lines.append(f"- * {lim}")
-        else:
-            lines.append("- *Full multi-channel telemetry captured without channel dropouts.*")
-
-        # API Call records
-        lines.extend([
-            f"",
-            f"---",
-            f"",
-            f"## 3. Session API Telemetry Records & Burst Analysis",
-            f"",
-            f"> **Zero-Payload Privacy Policy:** Parameter values, JSON request payloads, authorization tokens, cookies, and passwords are never captured or stored.",
-            f"",
-            f"- **Total API Calls Logged:** {report.api_calls.total_calls}",
-            f"- **Call Rate:** {report.api_calls.analysis.call_rate_per_sec:.2f} calls/sec",
-            f"- **Burst Count (<250ms):** {report.api_calls.analysis.burst_count_250ms}",
-            f"- **Rapid Burst Count (<100ms):** {report.api_calls.analysis.rapid_burst_count_100ms}",
-            f"- **Min Inter-Call Interval:** {report.api_calls.analysis.min_interval_ms or 'N/A'} ms",
-            f"- **Mean Inter-Call Interval:** {report.api_calls.analysis.mean_interval_ms or 'N/A'} ms",
-            f"- **Unique Endpoints Visited:** {report.api_calls.analysis.unique_endpoints_count}",
-            f"",
-            f"| Seq | Method | Endpoint | Status | Response Time | Timestamp (UTC) |",
-            f"| :--- | :--- | :--- | :--- | :--- | :--- |",
-        ])
+        # 3. API Call Summary & Records
+        elements.append(Paragraph("3. API Call Telemetry Summary", section_style))
+        api_an = report.api_calls.analysis
+        api_summary_text = (
+            f"Total Calls: <b>{report.api_calls.total_calls}</b> &nbsp;|&nbsp; "
+            f"Call Rate: <b>{api_an.call_rate_per_sec:.2f} calls/s</b> &nbsp;|&nbsp; "
+            f"Bursts (&lt;250ms): <b>{api_an.burst_count_250ms}</b> &nbsp;|&nbsp; "
+            f"Rapid Bursts (&lt;100ms): <b>{api_an.rapid_burst_count_100ms}</b> &nbsp;|&nbsp; "
+            f"Unique Endpoints: <b>{api_an.unique_endpoints_count}</b>"
+        )
+        elements.append(Paragraph(api_summary_text, ParagraphStyle("ApiSummary", parent=cell_style, spaceAfter=6)))
 
         if report.api_calls.records:
-            for rec in report.api_calls.records[:50]:  # Cap at 50 in table for readability
-                lines.append(
-                    f"| {rec.sequence_number} | `{rec.http_method}` | `{rec.endpoint}` | `{rec.status_code}` | {rec.response_time_ms:.1f} ms | {rec.timestamp} |"
-                )
-            if len(report.api_calls.records) > 50:
-                lines.append(f"| ... | ... | *({len(report.api_calls.records) - 50} additional records omitted for brevity)* | ... | ... | ... |")
+            api_rows = [[
+                Paragraph("#", header_cell_style),
+                Paragraph("Method", header_cell_style),
+                Paragraph("Endpoint", header_cell_style),
+                Paragraph("Status", header_cell_style),
+                Paragraph("Duration", header_cell_style),
+                Paragraph("Timestamp", header_cell_style),
+            ]]
+            for rec in report.api_calls.records[:40]:
+                api_rows.append([
+                    Paragraph(str(rec.sequence_number), cell_style),
+                    Paragraph(rec.http_method, cell_style),
+                    Paragraph(rec.endpoint, cell_style),
+                    Paragraph(str(rec.status_code), cell_style),
+                    Paragraph(f"{rec.response_time_ms:.1f} ms", cell_style),
+                    Paragraph(str(rec.timestamp), cell_style),
+                ])
+            api_tbl = Table(api_rows, colWidths=[0.4 * inch, 0.7 * inch, 2.3 * inch, 0.6 * inch, 0.85 * inch, 2.55 * inch], repeatRows=1)
+            api_tbl.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#334155")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ]))
+            elements.append(api_tbl)
         else:
-            lines.append("| - | - | *No API calls recorded for this session* | - | - | - |")
+            elements.append(Paragraph("No API calls recorded for this session.", cell_style))
 
-        # 4. Behavioral Feature Vector
-        lines.extend([
-            f"",
-            f"---",
-            f"",
-            f"## 4. Complete Behavioral Feature Vector (76 Features)",
-            f"",
-            f"| Feature Name | Category | Value | Unit | Model Used | Status |",
-            f"| :--- | :--- | :--- | :--- | :--- | :--- |",
-        ])
+        # 4. Available Behavioral Metrics
+        elements.append(Paragraph("4. Available Behavioral Metrics", section_style))
+        avail_feats = [f for f in report.features if f.is_available and f.value is not None]
+        if avail_feats:
+            feat_rows = [[
+                Paragraph("Metric", header_cell_style),
+                Paragraph("Category", header_cell_style),
+                Paragraph("Value", header_cell_style),
+                Paragraph("Unit", header_cell_style),
+            ]]
+            for feat in avail_feats:
+                feat_rows.append([
+                    Paragraph(feat.key, cell_style),
+                    Paragraph(feat.category, cell_style),
+                    Paragraph(f"{feat.value:.4f}", cell_style),
+                    Paragraph(feat.unit or "-", cell_style),
+                ])
+            feat_tbl = Table(feat_rows, colWidths=[2.7 * inch, 1.9 * inch, 1.5 * inch, 1.3 * inch], repeatRows=1)
+            feat_tbl.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#334155")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ]))
+            elements.append(feat_tbl)
+        else:
+            elements.append(Paragraph("No behavioral metrics available from recorded telemetry.", cell_style))
 
-        for feat in report.features:
-            val_str = f"{feat.value:.4f}" if feat.value is not None else "Unavailable"
-            unit_str = feat.unit or "-"
-            used_str = "YES" if feat.is_model_used else "Diagnostic"
-            status_str = "Available" if feat.is_available else "Unavailable"
-            lines.append(
-                f"| `{feat.key}` | {feat.category} | **{val_str}** | {unit_str} | {used_str} | {status_str} |"
-            )
-
-        lines.extend([
-            f"",
-            f"---",
-            f"",
-            f"*Confidential Security Report — Generated by CrossTrace Behavioral Integrity Verification System.*",
-        ])
-
-        return "\n".join(lines)
+        doc.build(elements)
+        return buf.getvalue()
 
 
 # Singleton instance

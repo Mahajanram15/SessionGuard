@@ -86,7 +86,8 @@ export interface ExplanationResponse {
   session_id: string;
   behavioral_integrity_score: number;
   decision: SecurityDecision;
-  classification?: 'HUMAN' | 'BOT' | 'UNCERTAIN';
+  classification?: 'HUMAN' | 'AUTOMATED' | 'UNKNOWN' | 'BOT' | 'UNCERTAIN';
+  execution_scenario?: string;
   shap_contributions: ShapFeatureContribution[];
   rule_triggers: RuleTrigger[];
   ml_inference?: ModelInferenceDetail;
@@ -103,7 +104,8 @@ export interface FlaggedSessionSummary {
   primary_reason: string;
   timestamp: string;
   start_time?: string;
-  classification?: 'HUMAN' | 'BOT' | 'UNCERTAIN' | string;
+  classification?: 'HUMAN' | 'AUTOMATED' | 'UNKNOWN' | 'BOT' | 'UNCERTAIN' | string;
+  execution_scenario?: string;
 }
 
 export interface DashboardStats {
@@ -439,7 +441,8 @@ export interface SessionReportResponse {
     privacy_notice: string;
   };
   session_id: string;
-  classification: 'HUMAN' | 'BOT' | 'UNCERTAIN';
+  execution_scenario?: string;
+  classification: 'HUMAN' | 'AUTOMATED' | 'UNKNOWN' | 'BOT' | 'UNCERTAIN';
   decision: SecurityDecision;
   decision_reason: string;
   behavioral_integrity_score: number;

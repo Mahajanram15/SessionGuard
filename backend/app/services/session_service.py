@@ -106,6 +106,15 @@ class SessionService:
         ip_hash_val = self.hash_ip(client_ip)
 
         collection_mode = req.collection_mode or "UNSPECIFIED"
+        if req.execution_scenario and req.execution_scenario.strip():
+            execution_scenario = req.execution_scenario.strip()
+        elif collection_mode == "HUMAN":
+            execution_scenario = "Manual Session"
+        elif collection_mode == "AUTOMATED":
+            execution_scenario = "Synthetic Bot"
+        else:
+            execution_scenario = "Unknown"
+
         task_id = req.task_id or "TASK_01"
         auto_cond = req.automation_condition or ("AUTOMATED_DETERMINISTIC" if collection_mode == "AUTOMATED" else "NONE")
         participant_id = req.participant_id
@@ -128,6 +137,7 @@ class SessionService:
             "screen_resolution": req.screen_resolution,
             "client_timezone": req.client_timezone,
             "collection_mode": collection_mode,
+            "execution_scenario": execution_scenario,
             "automation_condition": auto_cond,
             "participant_id": participant_id,
             "task_id": task_id,
@@ -327,6 +337,7 @@ class SessionService:
         session_id: str,
         end_reason: str = "USER_EXIT",
         collection_mode: Optional[str] = None,
+        execution_scenario: Optional[str] = None,
         automation_condition: Optional[str] = None,
         participant_id: Optional[str] = None,
         task_id: Optional[str] = None,
@@ -346,6 +357,12 @@ class SessionService:
 
             if collection_mode:
                 session["collection_mode"] = collection_mode
+            if execution_scenario and execution_scenario.strip():
+                session["execution_scenario"] = execution_scenario.strip()
+            elif collection_mode == "HUMAN" and not session.get("execution_scenario"):
+                session["execution_scenario"] = "Manual Session"
+            elif collection_mode == "AUTOMATED" and not session.get("execution_scenario"):
+                session["execution_scenario"] = "Synthetic Bot"
             if automation_condition:
                 session["automation_condition"] = automation_condition
             if participant_id:

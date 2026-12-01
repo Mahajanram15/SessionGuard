@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Globe,
   AlertTriangle,
-  CheckCircle2,
   Lock,
   ChevronDown,
   ChevronUp,
@@ -135,45 +134,6 @@ export const SessionApiCallsViewer: React.FC<SessionApiCallsViewerProps> = ({
               <strong>Privacy:</strong> Parameter keys only. No query values, bodies, or tokens recorded.
             </span>
           </div>
-
-          {/* Patterns Analysis Summary */}
-          {(analysis.human_like_patterns.length > 0 || analysis.suspicious_patterns.length > 0) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              {analysis.human_like_patterns.length > 0 && (
-                <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-1">
-                  <div className="font-semibold text-emerald-400 flex items-center space-x-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Human-Paced Patterns</span>
-                  </div>
-                  <ul className="space-y-0.5 text-[11px] text-slate-300">
-                    {analysis.human_like_patterns.map((p, i) => (
-                      <li key={i} className="flex items-start space-x-1.5">
-                        <span className="text-emerald-400">•</span>
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {analysis.suspicious_patterns.length > 0 && (
-                <div className="p-3 rounded-lg bg-rose-500/5 border border-rose-500/20 space-y-1">
-                  <div className="font-semibold text-rose-400 flex items-center space-x-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Burst Anomalies</span>
-                  </div>
-                  <ul className="space-y-0.5 text-[11px] text-slate-300">
-                    {analysis.suspicious_patterns.map((p, i) => (
-                      <li key={i} className="flex items-start space-x-1.5">
-                        <span className="text-rose-400">•</span>
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Calls Table */}
           {records.length > 0 ? (

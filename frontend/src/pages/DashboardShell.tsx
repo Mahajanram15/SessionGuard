@@ -316,7 +316,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               ) : (
                 paginatedSessions.map((session) => {
                   const isSelected = inspectSessionId === session.session_id;
-                  const classification = session.classification || 'UNCERTAIN';
+                  const classification =
+                    session.classification === 'HUMAN'
+                      ? 'HUMAN'
+                      : session.classification === 'AUTOMATED' || session.classification === 'BOT'
+                      ? 'AUTOMATED'
+                      : 'UNKNOWN';
                   const decision = session.decision || 'ALLOW';
                   const startDisplay = formatStartTime(session.start_time || session.timestamp);
 
@@ -346,7 +351,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                           className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                             classification === 'HUMAN'
                               ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : classification === 'BOT'
+                              : classification === 'AUTOMATED'
                               ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
                               : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                           }`}
@@ -492,17 +497,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         <BarChart2 className="w-3.5 h-3.5 text-cyber-cyan" />
                         <span>Risk Signals</span>
                       </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${
-                          riskData.decision.action === 'BLOCK'
-                            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                            : riskData.decision.action === 'CHALLENGE'
-                            ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                            : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        }`}
-                      >
-                        Policy: {riskData.decision.action}
-                      </span>
                     </div>
 
                     <div className="space-y-2 text-xs font-mono">
@@ -552,21 +546,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
                     {riskData.ml_inference ? (
                       <div className="space-y-2 text-xs font-mono">
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400">Predicted Class:</span>
-                          <span
-                            className={`px-2.5 py-0.5 rounded font-bold ${
-                              riskData.ml_inference.predicted_class === 'AUTOMATED'
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                            }`}
-                          >
-                            {riskData.ml_inference.predicted_class || 'N/A'} (Label: {riskData.ml_inference.predicted_label ?? '?'})
-                          </span>
-                        </div>
-
                         <div className="flex justify-between items-center text-slate-300">
-                          <span className="text-slate-400">Score (Human):</span>
+                          <span className="text-slate-400">Model Score (Human):</span>
                           <span className="text-emerald-400 font-bold">
                             {riskData.ml_inference.probability_human !== undefined
                               ? `${(riskData.ml_inference.probability_human * 100).toFixed(1)}%`
@@ -575,7 +556,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         </div>
 
                         <div className="flex justify-between items-center text-slate-300">
-                          <span className="text-slate-400">Score (Auto):</span>
+                          <span className="text-slate-400">Model Score (Auto):</span>
                           <span className="text-rose-400 font-bold">
                             {riskData.ml_inference.probability_automated !== undefined
                               ? `${(riskData.ml_inference.probability_automated * 100).toFixed(1)}%`
@@ -733,6 +714,62 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             error={benchmarkError}
             onRefresh={() => fetchBenchmark(inspectSessionId)}
           />
+
+          {/* Compact Score Guide */}
+          {riskData && (
+            <div className="p-5 rounded-xl glass-panel border border-border/80 space-y-3">
+              <div className="flex items-center space-x-2 pb-2 border-b border-border/60">
+                <HelpCircle className="w-4 h-4 text-primary-400 shrink-0" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                  Score Guide
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                <div className="text-slate-300">
+                  <strong className="text-white font-semibold">Integrity Score:</strong>{' '}
+                  Overall behavioral risk score from 0 to 1; higher values indicate greater risk.
+                </div>
+                {riskData.signals && (
+                  <>
+                    <div className="text-slate-300">
+                      <strong className="text-white font-semibold">Browser Motor:</strong>{' '}
+                      Measures unusual mouse movement and interaction patterns.
+                    </div>
+                    <div className="text-slate-300">
+                      <strong className="text-white font-semibold">API Anomaly:</strong>{' '}
+                      Measures unusual API request behavior.
+                    </div>
+                    <div className="text-slate-300">
+                      <strong className="text-white font-semibold">Navigation Sequence:</strong>{' '}
+                      Measures unusual page-navigation patterns.
+                    </div>
+                    <div className="text-slate-300">
+                      <strong className="text-white font-semibold">Call Structure:</strong>{' '}
+                      Measures unusual API call sequences and structure.
+                    </div>
+                    <div className="text-slate-300">
+                      <strong className="text-white font-semibold">Burst Frequency:</strong>{' '}
+                      Measures how frequently API requests occur in short intervals.
+                    </div>
+                    <div className="text-slate-300">
+                      <strong className="text-white font-semibold">Discordance:</strong>{' '}
+                      Measures disagreement between browser and API behavior.
+                    </div>
+                  </>
+                )}
+                <div className="text-slate-300">
+                  <strong className="text-white font-semibold">Risk Score:</strong>{' '}
+                  Combined risk value used by the existing policy decision.
+                </div>
+                {riskData.ml_inference && (
+                  <div className="text-slate-300">
+                    <strong className="text-white font-semibold">Model Score:</strong>{' '}
+                    Raw output from the ML model; not a calibrated probability.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -59,8 +59,11 @@ class ExplanationResponse(BaseModel):
     session_id: str
     behavioral_integrity_score: float = Field(..., ge=0.0, le=1.0)
     decision: SecurityDecisionType
-    classification: Optional[Literal["HUMAN", "BOT", "UNCERTAIN"]] = Field(
-        default=None, description="Multi-signal classification determination"
+    classification: Optional[Literal["HUMAN", "AUTOMATED", "UNKNOWN", "BOT", "UNCERTAIN"]] = Field(
+        default=None, description="Authoritative session classification based on execution scenario"
+    )
+    execution_scenario: Optional[str] = Field(
+        default=None, description="Recorded execution scenario selected at session start"
     )
     shap_contributions: List[ShapFeatureContribution] = Field(default_factory=list)
     rule_triggers: List[RuleTrigger] = Field(default_factory=list)

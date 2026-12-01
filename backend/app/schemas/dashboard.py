@@ -9,7 +9,8 @@ class FlaggedSessionItem(BaseModel):
     primary_reason: str
     timestamp: datetime
     start_time: Optional[datetime] = None
-    classification: Optional[str] = "UNCERTAIN"
+    classification: Optional[str] = "UNKNOWN"
+    execution_scenario: Optional[str] = "Unknown"
 
 class DashboardStatsResponse(BaseModel):
     total_sessions: int = Field(default=0, ge=0)
