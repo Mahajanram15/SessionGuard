@@ -386,9 +386,35 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
         },
       });
 
-      // Instrumented domain API access
-      await appClient.getCourses({ page: 1, page_size: 10 });
-      await appClient.getCourseDetails('course_cs101');
+      // Instrumented rapid automated API burst sequence across valid LearnSphere endpoints (12 requests)
+      const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      await Promise.all([
+        appClient.getCourses({ page: 1, page_size: 10 }),
+        appClient.getCourses({ category: 'Computer Science', page: 1, page_size: 10 }),
+        appClient.getCourses({ category: 'Cybersecurity', difficulty: 'Beginner' }),
+      ]);
+      await pause(30);
+
+      await Promise.all([
+        appClient.searchCourses('python', 10),
+        appClient.searchCourses('security', 10),
+        appClient.searchCourses('machine', 10),
+      ]);
+      await pause(30);
+
+      await Promise.all([
+        appClient.getCourseDetails('course_cs101'),
+        appClient.getCourseDetails('course_ml201'),
+        appClient.getCourseDetails('course_sec301'),
+      ]);
+      await pause(30);
+
+      await Promise.all([
+        appClient.getCourseDetails('course_web102'),
+        appClient.getCourseDetails('course_dsa202'),
+        appClient.getCourseDetails('course_cloud302'),
+      ]);
 
       // Flush buffer and finalize session
       await sdk.flush();

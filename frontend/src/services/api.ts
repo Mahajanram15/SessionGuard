@@ -246,14 +246,14 @@ export function createAppApiClient(options: AppApiClientOptions = {}): AppApiCli
           payload_keys: payloadKeys,
         };
 
-        // Submit via direct fetch() to /api/api-requests (NON-RECURSIVE)
-        sendTelemetryRecord(base, telemetryRecord)
-          .then(() => {
-            options.onTelemetryEmitted?.(telemetryRecord);
-          })
-          .catch((tErr) => {
-            console.warn('[Telemetry] API access log emission failed:', tErr);
-          });
+        // Await submission via direct fetch() to /api/api-requests so telemetry
+        // is persisted before caller finalizes/stops the session (NON-RECURSIVE)
+        try {
+          await sendTelemetryRecord(base, telemetryRecord);
+          options.onTelemetryEmitted?.(telemetryRecord);
+        } catch (tErr) {
+          console.warn('[Telemetry] API access log emission failed:', tErr);
+        }
       }
     }
 

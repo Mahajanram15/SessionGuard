@@ -137,10 +137,13 @@ class BehaviorEvidenceService:
         raw_reqs = session_service.get_session_api_requests(session_id)
         session = session_service.get_session(session_id) or {}
 
-        # Sort chronologically by sequence_number or client_timestamp
+        # Sort strictly chronologically by client timestamp (fallback server timestamp), then sequence_number
         sorted_reqs = sorted(
             raw_reqs,
-            key=lambda x: (x.get("sequence_number") or 0, x.get("client_timestamp") or 0)
+            key=lambda x: (
+                x.get("client_timestamp") or x.get("server_timestamp") or 0,
+                x.get("sequence_number") or 0,
+            ),
         )
 
         records: List[SessionApiCallRecord] = []
