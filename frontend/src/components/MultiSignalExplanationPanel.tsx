@@ -23,22 +23,20 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
     explanation?.classification === 'HUMAN'
       ? 'HUMAN'
       : explanation?.classification === 'AUTOMATED'
-      ? 'AUTOMATED'
-      : 'UNKNOWN';
+        ? 'AUTOMATED'
+        : 'UNKNOWN';
 
   const executionScenario =
     explanation?.execution_scenario ||
     (classification === 'HUMAN'
       ? 'Manual Session'
       : classification === 'AUTOMATED'
-      ? 'Synthetic Bot'
-      : 'Unknown');
+        ? 'Synthetic Bot'
+        : 'Unknown');
 
   const integrityScore = risk?.behavioral_integrity_score ?? explanation?.behavioral_integrity_score ?? 0;
   const signals = risk?.signals;
 
-  const humanObs = explanation?.human_like_observations || [];
-  const suspiciousObs = explanation?.suspicious_observations || [];
   const limitations = explanation?.unavailable_signals_and_limitations || [];
 
   return (
@@ -47,13 +45,12 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
         <div className="flex items-center space-x-3">
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-              classification === 'HUMAN'
-                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                : classification === 'AUTOMATED'
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${classification === 'HUMAN'
+              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+              : classification === 'AUTOMATED'
                 ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                 : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-            }`}
+              }`}
           >
             {classification === 'HUMAN' ? (
               <CheckCircle2 className="w-5 h-5" />
@@ -70,13 +67,12 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
                 Classification:
               </span>
               <span
-                className={`px-2.5 py-0.5 rounded text-xs font-mono font-bold border ${
-                  classification === 'HUMAN'
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : classification === 'AUTOMATED'
+                className={`px-2.5 py-0.5 rounded text-xs font-mono font-bold border ${classification === 'HUMAN'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : classification === 'AUTOMATED'
                     ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                     : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                }`}
+                  }`}
               >
                 {classification}
               </span>
@@ -134,51 +130,6 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
           </div>
         </div>
       )}
-
-
-      {/* Observations: Human-Like Signals vs Anomaly Signals */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {/* Human-Like Signals */}
-        <div className="p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center space-x-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Human-Like Signals ({humanObs.length})</span>
-          </div>
-          {humanObs.length > 0 ? (
-            <ul className="space-y-1 text-[11px] text-slate-300 leading-tight">
-              {humanObs.map((obs, i) => (
-                <li key={i} className="flex items-start space-x-1.5">
-                  <span className="text-emerald-400 mt-0.5 shrink-0">✓</span>
-                  <span>{obs}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[11px] text-slate-500 italic">No human-like signals observed.</p>
-          )}
-        </div>
-
-        {/* Anomaly Signals */}
-        <div className="p-3.5 rounded-lg bg-rose-500/5 border border-rose-500/20 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center space-x-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>Anomaly Signals ({suspiciousObs.length})</span>
-          </div>
-          {suspiciousObs.length > 0 ? (
-            <ul className="space-y-1 text-[11px] text-slate-300 leading-tight">
-              {suspiciousObs.map((obs, i) => (
-                <li key={i} className="flex items-start space-x-1.5">
-                  <span className="text-rose-400 mt-0.5 shrink-0">⚠</span>
-                  <span>{obs}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[11px] text-slate-500 italic">No anomaly signals detected.</p>
-          )}
-        </div>
-      </div>
-
       {/* Data Limitations & Sparse Telemetry Notice */}
       {limitations.length > 0 && (
         <div className="p-3 rounded-lg bg-surface/50 border border-border/50 text-xs space-y-1">

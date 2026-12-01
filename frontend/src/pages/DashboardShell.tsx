@@ -19,13 +19,11 @@ import {
   HealthResponse,
   RiskResponse,
   ExplanationResponse,
-  Phase1BenchmarkResponse,
   SessionFeaturesResponse,
   SessionApiCallsResponse,
   FlaggedSessionSummary,
 } from '../types';
 import { apiClient } from '../services/api';
-import { Phase1BenchmarkPanel } from '../components/Phase1BenchmarkPanel';
 import { ReportDownloadButton } from '../components/ReportDownloadButton';
 import { MultiSignalExplanationPanel } from '../components/MultiSignalExplanationPanel';
 import { SessionApiCallsViewer } from '../components/SessionApiCallsViewer';
@@ -53,12 +51,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [riskData, setRiskData] = useState<RiskResponse | null>(null);
   const [explanationData, setExplanationData] = useState<ExplanationResponse | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
-
-  // Phase 1 live telemetry benchmark diagnostic state
-  const [benchmarkData, setBenchmarkData] = useState<Phase1BenchmarkResponse | null>(null);
-  const [benchmarkLoading, setBenchmarkLoading] = useState<boolean>(false);
-  const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
-  const activeBenchmarkSessionRef = useRef<string>('');
   const activeInspectSessionRef = useRef<string>('');
 
   // Multi-signal behavioral evidence and 76 features state
@@ -121,30 +113,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       });
   }, []);
 
-  const fetchBenchmark = useCallback(async (sessionId: string) => {
-    const sId = sessionId.trim();
-    if (!sId) return;
-    activeBenchmarkSessionRef.current = sId;
-    setBenchmarkLoading(true);
-    setBenchmarkError(null);
-    try {
-      const data = await apiClient.getPhase1Benchmark(sId);
-      if (activeBenchmarkSessionRef.current === sId) {
-        setBenchmarkData(data);
-      }
-    } catch (err: any) {
-      if (activeBenchmarkSessionRef.current === sId) {
-        console.error('Phase 1 benchmark fetch failed:', err);
-        setBenchmarkError(err?.message || 'Failed to retrieve Phase 1 benchmark diagnostics.');
-        setBenchmarkData(null);
-      }
-    } finally {
-      if (activeBenchmarkSessionRef.current === sId) {
-        setBenchmarkLoading(false);
-      }
-    }
-  }, []);
-
   const handleInspectSession = async (targetId?: string) => {
     const sId = (targetId || searchInput || inspectSessionId).trim();
     if (!sId) {
@@ -156,9 +124,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     activeInspectSessionRef.current = sId;
     setInspectLoading(true);
     setInspectError(null);
-
-    // Concurrently fetch offline Phase 1 benchmark diagnostics
-    fetchBenchmark(sId);
 
     // Concurrently fetch multi-signal features and session API calls
     fetchEvidence(sId);
@@ -320,8 +285,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     session.classification === 'HUMAN'
                       ? 'HUMAN'
                       : session.classification === 'AUTOMATED' || session.classification === 'BOT'
-                      ? 'AUTOMATED'
-                      : 'UNKNOWN';
+                        ? 'AUTOMATED'
+                        : 'UNKNOWN';
                   const decision = session.decision || 'ALLOW';
                   const startDisplay = formatStartTime(session.start_time || session.timestamp);
 
@@ -331,11 +296,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       onClick={() => {
                         handleInspectSession(session.session_id);
                       }}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected
-                          ? 'bg-primary-500/15 border-l-2 border-primary-500 text-white font-medium'
-                          : 'hover:bg-surface-elevated/40 text-slate-300'
-                      }`}
+                      className={`cursor-pointer transition-colors ${isSelected
+                        ? 'bg-primary-500/15 border-l-2 border-primary-500 text-white font-medium'
+                        : 'hover:bg-surface-elevated/40 text-slate-300'
+                        }`}
                     >
                       <td className="py-3 px-4 font-semibold text-slate-200">
                         <span className="break-all">{session.session_id}</span>
@@ -348,13 +312,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
-                            classification === 'HUMAN'
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : classification === 'AUTOMATED'
+                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${classification === 'HUMAN'
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : classification === 'AUTOMATED'
                               ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
                               : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                          }`}
+                            }`}
                         >
                           {classification}
                         </span>
@@ -364,13 +327,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
-                            decision === 'BLOCK'
-                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                              : decision === 'CHALLENGE'
+                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${decision === 'BLOCK'
+                            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            : decision === 'CHALLENGE'
                               ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                               : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                          }`}
+                            }`}
                         >
                           {decision}
                         </span>
@@ -381,11 +343,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                             e.stopPropagation();
                             handleInspectSession(session.session_id);
                           }}
-                          className={`px-3 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-primary-500 text-white shadow font-semibold'
-                              : 'bg-surface-elevated hover:bg-primary-500/20 text-slate-300 border border-border/70 hover:text-white'
-                          }`}
+                          className={`px-3 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${isSelected
+                            ? 'bg-primary-500 text-white shadow font-semibold'
+                            : 'bg-surface-elevated hover:bg-primary-500/20 text-slate-300 border border-border/70 hover:text-white'
+                            }`}
                         >
                           {isSelected ? 'Inspecting' : 'Inspect'}
                         </button>
@@ -657,11 +618,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                                 {feat.feature_name}
                               </span>
                               <span
-                                className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                                  isPositive
-                                    ? 'bg-rose-500/20 text-rose-300'
-                                    : 'bg-emerald-500/20 text-emerald-300'
-                                }`}
+                                className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${isPositive
+                                  ? 'bg-rose-500/20 text-rose-300'
+                                  : 'bg-emerald-500/20 text-emerald-300'
+                                  }`}
                               >
                                 {isPositive ? '+' : ''}{feat.shap_value.toFixed(3)}
                               </span>
@@ -704,15 +664,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             featuresData={sessionFeatures}
             loading={featuresLoading}
             error={featuresError}
-          />
-
-          {/* Dedicated Diagnostic View: Phase 1 Live Telemetry Benchmark */}
-          <Phase1BenchmarkPanel
-            sessionId={inspectSessionId}
-            data={benchmarkData}
-            loading={benchmarkLoading}
-            error={benchmarkError}
-            onRefresh={() => fetchBenchmark(inspectSessionId)}
           />
 
           {/* Compact Score Guide */}
