@@ -507,6 +507,69 @@ class TestStage4SimulationPipeline(unittest.TestCase):
         expected_burst_str = "High-frequency API burst: 1 interval (2 requests) with less than 100ms inter-call spacing."
         self.assertIn(expected_burst_str, b_expl.get("suspicious_observations", []))
 
+    def test_dashboard_sessions_sorted_strictly_by_start_time(self):
+        """Verify sessions in dashboard stats are sorted strictly by creation/start timestamp descending, with missing at bottom."""
+        import asyncio
+        from datetime import datetime, timezone
+        from backend.app.services.session_service import session_service
+        from backend.app.services.risk_service import risk_service
+
+        test_sessions = {
+            "sess_sort_latest": {
+                "session_id": "sess_sort_latest",
+                "status": "COMPLETED",
+                "start_time": datetime(2026, 11, 30, 23, 0, 0, tzinfo=timezone.utc),
+                "end_time": datetime(2026, 11, 30, 23, 5, 0, tzinfo=timezone.utc),
+            },
+            "sess_sort_middle": {
+                "session_id": "sess_sort_middle",
+                "status": "COMPLETED",
+                "start_time": datetime(2026, 11, 30, 21, 0, 0, tzinfo=timezone.utc),
+                "end_time": datetime(2026, 11, 30, 23, 59, 0, tzinfo=timezone.utc),  # Later end_time than latest!
+            },
+            "sess_sort_oldest": {
+                "session_id": "sess_sort_oldest",
+                "status": "COMPLETED",
+                "start_time": datetime(2026, 11, 30, 19, 0, 0, tzinfo=timezone.utc),
+                "end_time": datetime(2026, 11, 30, 23, 50, 0, tzinfo=timezone.utc),
+            },
+            "sess_sort_no_timestamp": {
+                "session_id": "sess_sort_no_timestamp",
+                "status": "COMPLETED",
+                "start_time": None,
+                "end_time": None,
+            },
+        }
+
+        orig_sessions = session_service._sessions.copy()
+        try:
+            session_service._sessions = test_sessions.copy()
+            stats_resp = asyncio.run(risk_service.get_dashboard_stats())
+            items = stats_resp.recent_flagged_sessions
+            self.assertEqual(len(items), 4)
+
+            # Strict order check
+            self.assertEqual(items[0].session_id, "sess_sort_latest")
+            self.assertEqual(items[1].session_id, "sess_sort_middle")
+            self.assertEqual(items[2].session_id, "sess_sort_oldest")
+            self.assertEqual(items[3].session_id, "sess_sort_no_timestamp")
+
+            # Check that each item contains classification, risk_score, decision, and start_time
+            for item in items:
+                self.assertIsNotNone(item.session_id)
+                self.assertIsNotNone(item.risk_score)
+                self.assertIn(item.decision, ["ALLOW", "CHALLENGE", "BLOCK", "RATE_LIMIT"])
+                self.assertIn(item.classification, ["HUMAN", "BOT", "UNCERTAIN"])
+
+            # Verify through HTTP endpoint
+            res = self.client.get("/api/dashboard/stats")
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            ids = [x["session_id"] for x in data["recent_flagged_sessions"]]
+            self.assertEqual(ids, ["sess_sort_latest", "sess_sort_middle", "sess_sort_oldest", "sess_sort_no_timestamp"])
+        finally:
+            session_service._sessions = orig_sessions
+
 
 if __name__ == "__main__":
     unittest.main()

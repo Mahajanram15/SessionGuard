@@ -33,6 +33,29 @@ def _normalize_utc_datetime(dt_val: Any) -> datetime:
         return dt_val.replace(tzinfo=timezone.utc) if dt_val.tzinfo is None else dt_val.astimezone(timezone.utc)
     return datetime.now(timezone.utc)
 
+
+def _normalize_session_start_time(dt_val: Any) -> Optional[datetime]:
+    """Safely converts session creation/start timestamp into timezone-aware UTC datetime. Returns None if missing or invalid."""
+    if dt_val is None:
+        return None
+    if isinstance(dt_val, datetime):
+        return dt_val.replace(tzinfo=timezone.utc) if dt_val.tzinfo is None else dt_val.astimezone(timezone.utc)
+    if isinstance(dt_val, (int, float)):
+        try:
+            if dt_val > 1e11:  # Epoch milliseconds
+                return datetime.fromtimestamp(dt_val / 1000.0, tz=timezone.utc)
+            return datetime.fromtimestamp(dt_val, tz=timezone.utc)
+        except Exception:
+            return None
+    if isinstance(dt_val, str):
+        try:
+            clean_str = dt_val.replace("Z", "+00:00")
+            parsed = datetime.fromisoformat(clean_str)
+            return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
+        except Exception:
+            return None
+    return None
+
 class RiskService:
     """
     Risk service orchestrating cross-layer behavioral score retrieval and explainability summaries.
@@ -104,6 +127,7 @@ class RiskService:
             if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
                 self._multi_signal_cache[session_id] = eval_data
 
+        browser_score = eval_data["multi_signal_scores"]["browser_score"]
         api_score = eval_data["multi_signal_scores"]["api_anomaly_score"]
         api_struct_score = eval_data["multi_signal_scores"]["api_structure_score"]
         seq_score = eval_data["multi_signal_scores"]["sequence_score"]
@@ -134,6 +158,7 @@ class RiskService:
         )
 
     async def get_explanation(self, session_id: str) -> ExplanationResponse:
+        session = session_service.get_session(session_id)
         risk = await self.get_risk_score(session_id)
         from backend.app.services.ml_inference_service import ml_inference_service
 
@@ -213,7 +238,11 @@ class RiskService:
                 decision_dist[dec] = 0
             decision_dist[dec] += 1
 
-            ts = _normalize_utc_datetime(s.get("end_time") or s.get("start_time") if isinstance(s, dict) else None)
+            raw_start = None
+            if isinstance(s, dict):
+                raw_start = s.get("start_time") or s.get("created_at") or s.get("collection_timestamp")
+            start_dt = _normalize_session_start_time(raw_start)
+            ts = start_dt if start_dt is not None else datetime(1970, 1, 1, tzinfo=timezone.utc)
             reason = str(eval_data.get("decision_reason", "Multi-signal behavioral integrity evaluation."))
 
             flagged.append(
@@ -223,18 +252,24 @@ class RiskService:
                     decision=dec,
                     primary_reason=reason,
                     timestamp=ts,
+                    start_time=start_dt,
+                    classification=str(eval_data.get("classification", "UNCERTAIN")),
                 )
             )
 
         avg_risk = round(total_risk / max(len(sessions), 1), 3)
-        flagged.sort(key=lambda x: _normalize_utc_datetime(x.timestamp), reverse=True)
+        epoch_min = datetime(1970, 1, 1, tzinfo=timezone.utc)
+        flagged.sort(
+            key=lambda item: (1, item.start_time) if item.start_time is not None else (0, epoch_min),
+            reverse=True,
+        )
 
         return DashboardStatsResponse(
             total_sessions=total,
             active_sessions=active,
             average_risk_score=avg_risk if sessions else 0.18,
             decision_distribution=decision_dist if sessions else {"ALLOW": 1, "CHALLENGE": 0, "RATE_LIMIT": 0, "BLOCK": 0},
-            recent_flagged_sessions=flagged[:10],
+            recent_flagged_sessions=flagged,
         )
 
 risk_service = RiskService()

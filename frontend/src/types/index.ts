@@ -96,18 +96,22 @@ export interface ExplanationResponse {
   unavailable_signals_and_limitations?: string[];
 }
 
+export interface FlaggedSessionSummary {
+  session_id: string;
+  risk_score: number;
+  decision: string;
+  primary_reason: string;
+  timestamp: string;
+  start_time?: string;
+  classification?: 'HUMAN' | 'BOT' | 'UNCERTAIN' | string;
+}
+
 export interface DashboardStats {
   total_sessions: number;
   active_sessions: number;
   average_risk_score: number;
   decision_distribution: Record<SecurityDecision, number>;
-  recent_flagged_sessions: Array<{
-    session_id: string;
-    risk_score: number;
-    decision: string;
-    primary_reason: string;
-    timestamp: string;
-  }>;
+  recent_flagged_sessions: FlaggedSessionSummary[];
 }
 
 // ------------------------------------------------------------------------------

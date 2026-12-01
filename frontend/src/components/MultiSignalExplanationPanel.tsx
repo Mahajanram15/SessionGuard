@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   HelpCircle,
-  Shield,
   EyeOff,
 } from 'lucide-react';
 import { ExplanationResponse, RiskResponse } from '../types';
@@ -29,7 +28,6 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
   const integrityScore = risk?.behavioral_integrity_score ?? explanation?.behavioral_integrity_score ?? 0;
   const signals = risk?.signals;
 
-  const mainReasons = explanation?.main_reasons || (risk?.decision.reason ? [risk.decision.reason] : []);
   const humanObs = explanation?.human_like_observations || [];
   const suspiciousObs = explanation?.suspicious_observations || [];
   const limitations = explanation?.unavailable_signals_and_limitations || [];
@@ -139,31 +137,14 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
         </div>
       )}
 
-      {/* Main Classification Reasoning */}
-      {mainReasons.length > 0 && (
-        <div className="p-3.5 rounded-lg bg-surface/60 border border-border/60">
-          <div className="text-xs font-semibold text-slate-300 flex items-center space-x-1.5 mb-1.5">
-            <Shield className="w-3.5 h-3.5 text-primary-400" />
-            <span>Classification Reasons</span>
-          </div>
-          <ul className="space-y-1 text-xs text-slate-300 leading-relaxed">
-            {mainReasons.map((r, i) => (
-              <li key={i} className="flex items-start space-x-2">
-                <span className="text-primary-400 mt-1 shrink-0">•</span>
-                <span>{r}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
-      {/* Observations: Human vs Suspicious Observations */}
+      {/* Observations: Human-Like Signals vs Anomaly Signals */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {/* Human-Like Observations */}
+        {/* Human-Like Signals */}
         <div className="p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-2">
           <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center space-x-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Human Indicators ({humanObs.length})</span>
+            <span>Human-Like Signals ({humanObs.length})</span>
           </div>
           {humanObs.length > 0 ? (
             <ul className="space-y-1 text-[11px] text-slate-300 leading-tight">
@@ -175,15 +156,15 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] text-slate-500 italic">No human indicators observed.</p>
+            <p className="text-[11px] text-slate-500 italic">No human-like signals observed.</p>
           )}
         </div>
 
-        {/* Suspicious Observations */}
+        {/* Anomaly Signals */}
         <div className="p-3.5 rounded-lg bg-rose-500/5 border border-rose-500/20 space-y-2">
           <div className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center space-x-1.5">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>Anomaly Indicators ({suspiciousObs.length})</span>
+            <span>Anomaly Signals ({suspiciousObs.length})</span>
           </div>
           {suspiciousObs.length > 0 ? (
             <ul className="space-y-1 text-[11px] text-slate-300 leading-tight">
@@ -195,7 +176,7 @@ export const MultiSignalExplanationPanel: React.FC<MultiSignalExplanationPanelPr
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] text-slate-500 italic">No anomalies detected.</p>
+            <p className="text-[11px] text-slate-500 italic">No anomaly signals detected.</p>
           )}
         </div>
       </div>

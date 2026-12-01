@@ -177,7 +177,7 @@ class BehaviorEvidenceService:
                 endpoint_frequencies={},
                 status_code_distribution={},
                 suspicious_patterns=[],
-                human_like_patterns=["Zero client-side API requests logged during active session."],
+                human_like_patterns=[],
             )
             return SessionApiCallsResponse(
                 session_id=session_id,
@@ -405,16 +405,23 @@ class BehaviorEvidenceService:
         vel_std = features_dict.get("mouse_std_velocity", 0.0)
 
         # Detect organic human motion vs robotic trajectory
-        has_natural_mouse = (mouse_count >= 10 and 0.05 <= straightness <= 0.97 and vel_std >= 0.03)
-        has_robotic_mouse = (mouse_count >= 5 and (straightness >= 0.99 or (straightness >= 0.95 and vel_std < 0.01)))
+        has_natural_mouse = (mouse_count >= 8 and 0.05 <= straightness <= 0.97 and vel_std >= 0.03)
+        has_robotic_mouse = (mouse_count >= 12 and (straightness >= 0.99 or (straightness >= 0.95 and vel_std < 0.01)))
+
+        rapid_api_bursts = api_analysis.rapid_burst_count_100ms
+        burst_250 = api_analysis.burst_count_250ms
 
         # Channel A: Browser Motor Dynamics Score
         if prob_auto is not None:
-            # If model flags automated solely due to mouse_event_count < 72 split, but user shows natural motor variance and click/scroll actions:
-            if prob_auto > 0.70 and has_natural_mouse and (click_count > 0 or scroll_count > 0 or key_count > 0):
-                browser_score = 0.12  # Calibrate down; corroborated as organic human interaction
-            elif has_robotic_mouse:
+            # If genuine robotic trajectory is confirmed, elevate browser risk score
+            if has_robotic_mouse:
                 browser_score = max(prob_auto, 0.88)
+            elif has_natural_mouse:
+                browser_score = 0.12  # Calibrate down; corroborated as organic human interaction
+            elif mouse_count < 20 and rapid_api_bursts == 0 and burst_250 == 0:
+                # Sparse / idle / low mouse count (< 72) with no robotic kinematics:
+                # Do NOT inherit model's 0.966 score caused solely by mouse_event_count < 72 split!
+                browser_score = 0.25 if total_events >= 5 else 0.20
             else:
                 browser_score = prob_auto
         else:
@@ -500,8 +507,8 @@ class BehaviorEvidenceService:
         )
         if ua_bot_detected:
             base_integrity = max(base_integrity, 0.78)
-        elif has_robotic_mouse and rapid_api_bursts > 0:
-            base_integrity = max(base_integrity, 0.75)
+        elif has_robotic_mouse:
+            base_integrity = max(base_integrity, 0.78)
         elif cross_disc >= 0.70 and (rapid_api_bursts > 0 or burst_250 >= 2 or api_score >= 0.40):
             # Mathematically grounded discordance gate: when cross-layer telemetry is decoupled (discordance >= 0.70)
             # AND confirmed API anomaly patterns exist, elevate integrity score to reflect headless automation
@@ -517,10 +524,13 @@ class BehaviorEvidenceService:
             classification = "BOT"
             decision_action = "BLOCK"
             reason = f"Authoritative automated User-Agent signature recognized: '{user_agent[:60]}' — policy block enacted."
-        elif has_robotic_mouse and rapid_api_bursts > 0:
+        elif has_robotic_mouse:
             classification = "BOT"
             decision_action = "BLOCK"
-            reason = f"Correlated multimodal automation: robotic pointer kinematics combined with {rapid_api_bursts} rapid API burst(s)."
+            if rapid_api_bursts > 0:
+                reason = f"Correlated multimodal automation: robotic pointer kinematics combined with {rapid_api_bursts} rapid API burst(s)."
+            else:
+                reason = f"Robotic pointer trajectory detected: invariant velocity and linear kinematics ({mouse_count} events, straightness: {straightness:.2f})."
         elif (total_events < 5 or cross_disc >= 0.70) and (rapid_api_bursts > 0 or burst_250 >= 2 or (total_api_calls >= 3 and api_score >= 0.40)):
             classification = "BOT"
             decision_action = "BLOCK" if integrity_score >= 0.70 else "CHALLENGE"
@@ -530,12 +540,14 @@ class BehaviorEvidenceService:
                 reason = f"High API burst frequency ({burst_250} burst(s) <250ms) without corresponding browser telemetry."
             else:
                 reason = f"Repeated automated API requests ({total_api_calls} calls, anomaly: {api_score:.2f}) without corresponding browser telemetry."
-        elif total_events < 5:
-            # Correct Uncertainty Preservation: sessions with <5 UI events lack sufficient behavioral evidence
+        elif total_events < 20 and not (has_natural_mouse and (click_count > 0 or scroll_count > 0 or key_count > 0)):
+            # Correct Uncertainty Preservation: sessions with insufficient interaction telemetry lack sufficient behavioral evidence
             classification = "UNCERTAIN"
             decision_action = "CHALLENGE"
-            if total_api_calls == 0:
-                reason = "Insufficient interaction telemetry (<5 events) — uncertainty preserved."
+            if total_events == 0:
+                reason = "Insufficient interaction telemetry: session idle with zero behavioral events — uncertainty preserved."
+            elif total_api_calls == 0:
+                reason = f"Insufficient behavioral interaction ({total_events} UI event(s)) — uncertainty preserved."
             elif total_api_calls <= 2:
                 reason = f"API-only activity with insufficient evidence ({total_events} UI event(s), {total_api_calls} API call(s)) — uncertainty preserved."
             else:
@@ -559,13 +571,13 @@ class BehaviorEvidenceService:
         suspicious_obs: List[str] = []
         limitations: List[str] = []
 
-        # Populate human observations
+        # Populate human-like observations strictly from verified recorded telemetry
         vel_std = features_dict.get("mouse_std_velocity", 0.0)
-        if vel_std > 0.03:
+        if mouse_count >= 2 and vel_std is not None and vel_std > 0.03:
             human_obs.append(f"Natural motor velocity variance observed (dispersion: {vel_std:.3f} px/ms).")
 
         straightness = features_dict.get("mouse_path_straightness", 0.0)
-        if 0.05 <= straightness <= 0.97:
+        if mouse_count >= 3 and straightness is not None and 0.05 <= straightness <= 0.97:
             human_obs.append(f"Organic curvilinear pointer trajectories (path straightness: {straightness:.3f}).")
 
         if click_count > 0:
@@ -575,18 +587,18 @@ class BehaviorEvidenceService:
             human_obs.append(f"Natural reading scroll dynamics ({scroll_count} scroll event(s) observed).")
 
         if key_count > 0:
-            typing_speed = features_dict.get("typing_speed", 0.0)
+            typing_speed = float(features_dict.get("typing_speed") or 0.0)
             human_obs.append(f"Physical keystroke cadence registered ({key_count} key events, {typing_speed:.1f} cps).")
 
         if api_analysis.human_like_patterns:
             human_obs.extend(api_analysis.human_like_patterns)
 
-        # Populate suspicious observations
+        # Populate anomaly observations strictly from verified recorded telemetry
         user_agent = str(session.get("user_agent", ""))
         if ua_bot_detected:
             suspicious_obs.append(f"Automated client signature detected in User-Agent header: '{user_agent[:60]}'.")
 
-        if (total_events >= 5 and (straightness >= 0.98 and vel_std < 0.02)) or has_robotic_mouse:
+        if (mouse_count >= 5 and straightness is not None and vel_std is not None and straightness >= 0.98 and vel_std < 0.02) or has_robotic_mouse:
             suspicious_obs.append("Unnatural robotic pointer traversal: near-perfect linear movement with negligible speed variance.")
 
         if cross_disc >= 0.60:

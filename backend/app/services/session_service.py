@@ -405,11 +405,22 @@ class SessionService:
                         decision_threshold=pred_res.get("decision_threshold", 0.50),
                         explanation_note=pred_res.get("demonstration_note"),
                     )
-                    # Align integrity score with model automated probability
-                    prob_auto = pred_res.get("probability_automated", 0.15)
-                    integrity_score = round(float(prob_auto), 3)
             except Exception as e:
                 print(f"[SessionService ML Warning] Inference error: {e}")
+
+        # Compute authoritative multi-signal integrity score and decision
+        try:
+            from backend.app.services.behavior_evidence_service import behavior_evidence_service
+            eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
+            integrity_score = eval_data.get("behavioral_integrity_score", 0.15)
+            session = self._sessions.get(session_id)
+            if session:
+                session["integrity_score"] = integrity_score
+                session["classification"] = eval_data.get("classification")
+                session["decision"] = eval_data.get("decision")
+                session["decision_reason"] = eval_data.get("decision_reason")
+        except Exception as e:
+            print(f"[SessionService MultiSignal Warning] Multi-signal evaluation error: {e}")
 
         if db is not None:
             try:

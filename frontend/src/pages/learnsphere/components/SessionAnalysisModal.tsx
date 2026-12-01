@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   X,
-  ShieldCheck,
   Cpu,
   BarChart2,
   ExternalLink,
@@ -41,6 +40,11 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
   const probAuto = ml?.probability_automated !== undefined ? ml.probability_automated : null;
   const probHuman = ml?.probability_human !== undefined ? ml.probability_human : null;
   const isExpB = ml?.active_model === 'experiment_b';
+
+  const classification = explanationData?.classification || (
+    riskData?.decision.action === 'BLOCK' ? 'BOT' :
+    riskData?.decision.action === 'CHALLENGE' ? 'UNCERTAIN' : 'HUMAN'
+  );
 
   // Genuine non-zero SHAP contributors only (Task 3)
   const nonzeroContributions =
@@ -83,39 +87,64 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
-          {/* Model Limitation Notice */}
-          {isExpB ? (
-            <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-950 space-y-2">
-              <div className="flex items-center space-x-2 text-indigo-800 font-bold text-xs uppercase tracking-wider">
-                <AlertTriangle className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>Experiment B Notice</span>
+          {/* Authoritative Multi-Signal Verdict */}
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center space-x-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                classification === 'HUMAN'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : classification === 'BOT'
+                  ? 'bg-rose-100 text-rose-700'
+                  : 'bg-amber-100 text-amber-700'
+              }`}>
+                {classification === 'HUMAN' ? <User className="w-5 h-5" /> : classification === 'BOT' ? <Bot className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
               </div>
-              <p className="text-xs leading-relaxed text-indigo-950">
-                Evaluates <strong className="font-mono font-bold">12 scale-free kinematic features</strong> (straightness, velocity dispersion, angular deviation, acceleration) excluding event counts.
-              </p>
-              <p className="text-[11px] leading-relaxed text-indigo-800/90">
-                <strong>Limitation:</strong> Uncalibrated risk scores validated on synthetic profiles. Broader human baselines needed.
-              </p>
-            </div>
-          ) : (
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 space-y-2">
-              <div className="flex items-center space-x-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Model Limitation</span>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    Multi-Signal Evaluation
+                  </span>
+                  <span className="text-[10px] text-slate-400">•</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Final Policy Verdict</span>
+                </div>
+                <div className="flex items-center space-x-2 mt-0.5">
+                  <span className={`px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono ${
+                    classification === 'HUMAN'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : classification === 'BOT'
+                      ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                      : 'bg-amber-100 text-amber-900 border border-amber-300'
+                  }`}>
+                    {classification}
+                  </span>
+                  <span className="text-xs text-slate-400">→</span>
+                  <span className={`px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono ${
+                    riskData?.decision.action === 'BLOCK'
+                      ? 'bg-rose-600 text-white'
+                      : riskData?.decision.action === 'CHALLENGE'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-emerald-600 text-white'
+                  }`}>
+                    {riskData?.decision.action || 'ALLOW'}
+                  </span>
+                </div>
               </div>
-              <p className="text-xs leading-relaxed text-amber-900">
-                Experiment A model relies on <strong className="font-mono font-bold">mouse_event_count</strong> splits (&lt; 72 samples). Short sessions classify as automated regardless of velocity variance.
-              </p>
-              <p className="text-[11px] leading-relaxed text-amber-800/90">
-                Uncalibrated raw output for pilot demonstration. Not for operational security gating.
-              </p>
             </div>
-          )}
+
+            <div className="text-left sm:text-right">
+              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                Integrity Score
+              </div>
+              <div className="text-base font-bold font-mono text-purple-700">
+                {riskData?.behavioral_integrity_score.toFixed(3) || '0.000'}
+              </div>
+            </div>
+          </div>
 
           {/* Separate Intended Scenario from Model Prediction */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {/* Operator Scenario Context Card */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-center space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                   Execution Scenario
@@ -147,16 +176,13 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                   </>
                 )}
               </div>
-              <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200/60 leading-tight">
-                <strong>Scenario:</strong> Describes how the test was run. Not used for model inference.
-              </p>
             </div>
 
             {/* Model Prediction Output Card */}
-            <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-col justify-between space-y-2 shadow-sm">
+            <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-col justify-center space-y-2.5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                  {isExpB ? 'Model Output (Exp B)' : 'Model Output (Exp A)'}
+                  {isExpB ? 'Model Inference (Exp B)' : 'Model Inference (Exp A)'}
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-mono">
                   Threshold: {ml?.decision_threshold?.toFixed(2) || '0.50'}
@@ -184,14 +210,11 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                   </span>
                 </div>
               </div>
-              <p className="text-[10px] text-slate-400 pt-1 border-t border-white/10 leading-tight">
-                <strong>Output:</strong> Computed from behavioral feature vector.
-              </p>
             </div>
           </div>
 
           {/* Telemetry & Pipeline Readiness Metrics */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
               <span className="text-[10px] text-slate-400 font-semibold uppercase">Events</span>
               <span className="text-xs font-bold text-slate-800 mt-1 font-mono">
@@ -223,42 +246,42 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
                 </span>
               )}
             </div>
-
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase">Model</span>
-              <span className="text-xs font-bold text-slate-800 mt-1 font-mono truncate">
-                {ml?.model_version || (isExpB ? '1.0.0-candidate (Exp B)' : '3.4.1 (Exp A)')}
-              </span>
-            </div>
           </div>
 
           {/* Multi-Signal Risk Score Explanation */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-            <div className="space-y-0.5">
-              <span className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                <span>Integrity Score: </span>
-                <span className="font-mono text-purple-700">
-                  {riskData?.behavioral_integrity_score.toFixed(3) || '0.000'}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                  <span>Integrity Score: </span>
+                  <span className="font-mono text-purple-700">
+                    {riskData?.behavioral_integrity_score.toFixed(3) || '0.000'}
+                  </span>
                 </span>
-              </span>
-              <p className="text-[11px] text-slate-500">
-                Multi-signal risk index [0.0 - 1.0]. Distinct from ML probabilities.
+                <p className="text-[11px] text-slate-500">
+                  Multi-signal risk index [0.0 - 1.0]. Distinct from ML probabilities.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2 shrink-0">
+                <span className="text-xs font-semibold text-slate-600">Decision:</span>
+                <span
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold font-mono ${
+                    riskData?.decision.action === 'BLOCK'
+                      ? 'bg-rose-500 text-white'
+                      : riskData?.decision.action === 'CHALLENGE'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-emerald-500 text-white'
+                  }`}
+                >
+                  {riskData?.decision.action || 'ALLOW'}
+                </span>
+              </div>
+            </div>
+            {riskData?.decision?.reason && (
+              <p className="text-[11px] text-slate-600 pt-1.5 border-t border-slate-200/70 font-sans">
+                <strong className="text-slate-700">Policy Reason:</strong> {riskData.decision.reason}
               </p>
-            </div>
-            <div className="flex items-center space-x-2 shrink-0">
-              <span className="text-xs font-semibold text-slate-600">Decision:</span>
-              <span
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold font-mono ${
-                  riskData?.decision.action === 'BLOCK'
-                    ? 'bg-rose-500 text-white'
-                    : riskData?.decision.action === 'CHALLENGE'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-emerald-500 text-white'
-                }`}
-              >
-                {riskData?.decision.action || 'ALLOW'}
-              </span>
-            </div>
+            )}
           </div>
 
           {/* Contributing Features */}
@@ -347,33 +370,26 @@ export const SessionAnalysisModal: React.FC<SessionAnalysisModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-2 text-xs text-slate-500">
-            <ShieldCheck className="w-4 h-4 text-purple-600" />
-            <span>Telemetry verified without transmitting student PII or quiz answers.</span>
-          </div>
-
-          <div className="flex items-center space-x-2.5">
-            {onNavigateToMatrix && (
-              <button
-                onClick={() => {
-                  onClose();
-                  onNavigateToMatrix();
-                }}
-                className="px-4 py-2 rounded-full text-xs font-bold bg-white hover:bg-slate-100 text-purple-700 border border-purple-200 shadow-sm transition-all cursor-pointer flex items-center space-x-1.5"
-              >
-                <span>System Matrix</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-            )}
-
+        <div className="p-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+          {onNavigateToMatrix && (
             <button
-              onClick={onClose}
-              className="px-5 py-2 rounded-full text-xs font-bold bg-[#6941C6] hover:bg-[#53389E] text-white shadow-md shadow-purple-600/20 transition-all cursor-pointer"
+              onClick={() => {
+                onClose();
+                onNavigateToMatrix();
+              }}
+              className="px-4 py-2 rounded-full text-xs font-bold bg-white hover:bg-slate-100 text-purple-700 border border-purple-200 shadow-sm transition-all cursor-pointer flex items-center space-x-1.5"
             >
-              Close
+              <span>System Matrix</span>
+              <ExternalLink className="w-3.5 h-3.5" />
             </button>
-          </div>
+          )}
+
+          <button
+            onClick={onClose}
+            className="px-5 py-2 rounded-full text-xs font-bold bg-[#6941C6] hover:bg-[#53389E] text-white shadow-md shadow-purple-600/20 transition-all cursor-pointer"
+          >
+            Close
+          </button>
         </div>
       </div>
     </div>
