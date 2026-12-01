@@ -5,7 +5,6 @@ import { HeroBanner } from './components/HeroBanner';
 import { CourseCard } from './components/CourseCard';
 import { StatsGrid } from './components/StatsGrid';
 import { LearningChart } from './components/LearningChart';
-import { PromoCard } from './components/PromoCard';
 import { CourseDetailModal } from './components/CourseDetailModal';
 import { LessonPlayerView } from './components/LessonPlayerView';
 import { SessionAnalysisModal } from './components/SessionAnalysisModal';
@@ -72,15 +71,26 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   const coursesSectionRef = useRef<HTMLDivElement>(null);
+  const loadRequestRef = useRef<number>(0);
 
-  // Fetch courses with current filters
+  // Fetch courses with current search query and filters
   const loadCourses = async (query = '', category = 'All', difficulty = 'All') => {
+    const reqId = ++loadRequestRef.current;
     setLoading(true);
     try {
       if (query.trim()) {
-        const res = await appClient.searchCourses(query.trim(), 10);
+        const res = await appClient.searchCourses(query.trim(), 20);
+        if (reqId !== loadRequestRef.current) return;
         if (res.data) {
-          setCourses(res.data.results);
+          let filtered = res.data.results;
+          if (category !== 'All') {
+            filtered = filtered.filter((c) => c.category.toLowerCase() === category.toLowerCase());
+          }
+          if (difficulty !== 'All') {
+            filtered = filtered.filter((c) => c.difficulty.toLowerCase() === difficulty.toLowerCase());
+          }
+          setCourses(filtered);
+          setPopularCarouselIndex(0);
         }
       } else {
         const params: Record<string, any> = { page: 1, page_size: 20 };
@@ -88,30 +98,35 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
         if (difficulty !== 'All') params.difficulty = difficulty;
 
         const res = await appClient.getCourses(params);
+        if (reqId !== loadRequestRef.current) return;
         if (res.data) {
           setCourses(res.data.courses);
+          setPopularCarouselIndex(0);
         }
       }
     } catch (err) {
       console.error('Failed to load courses:', err);
     } finally {
-      setLoading(false);
+      if (reqId === loadRequestRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadCourses(searchQuery, selectedCategory, selectedDifficulty);
-  }, [selectedCategory, selectedDifficulty]);
+    const timer = window.setTimeout(() => {
+      loadCourses(searchQuery, selectedCategory, selectedDifficulty);
+    }, searchQuery.trim() ? 200 : 0);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, selectedCategory, selectedDifficulty]);
 
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
-    if (!q.trim()) {
-      loadCourses('', selectedCategory, selectedDifficulty);
-    }
   };
 
   const handleSearchSubmit = () => {
     loadCourses(searchQuery, selectedCategory, selectedDifficulty);
+    coursesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   // Divide courses between "My Courses" (2 items) and "Popular Courses" (remaining items)
@@ -568,49 +583,51 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
               </div>
 
               {/* Popular Courses Section */}
-              <div className="flex flex-col space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
-                    Featured Courses
-                  </h2>
+              {(loading || visiblePopularCourses.length > 0 || (!searchQuery.trim() && selectedCategory === 'All' && selectedDifficulty === 'All')) && (
+                <div className="flex flex-col space-y-3 pt-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                      Featured Courses
+                    </h2>
 
-                  {/* Carousel Controls */}
-                  {popularCoursesPool.length > 3 && (
-                    <div className="flex items-center space-x-1.5">
-                      <button
-                        onClick={handlePrevPopular}
-                        title="Previous Popular Courses"
-                        className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-600 transition-colors"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={handleNextPopular}
-                        title="Next Popular Courses"
-                        className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-600 transition-colors"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+                    {/* Carousel Controls */}
+                    {popularCoursesPool.length > 3 && (
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          onClick={handlePrevPopular}
+                          title="Previous Popular Courses"
+                          className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-600 transition-colors"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={handleNextPopular}
+                          title="Next Popular Courses"
+                          className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-600 transition-colors"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {loading ? (
+                    <div className="py-8 bg-white rounded-2xl border border-slate-100 flex justify-center">
+                      <Loader2 className="w-6 h-6 text-purple-600 animate-spin" />
+                    </div>
+                  ) : visiblePopularCourses.length === 0 ? (
+                    <div className="p-6 bg-white rounded-2xl border border-slate-100 text-center text-xs text-slate-500">
+                      All courses displayed.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {visiblePopularCourses.map((c) => (
+                        <CourseCard key={c.id} course={c} onSelect={setSelectedCourse} compact />
+                      ))}
                     </div>
                   )}
                 </div>
-
-                {loading ? (
-                  <div className="py-8 bg-white rounded-2xl border border-slate-100 flex justify-center">
-                    <Loader2 className="w-6 h-6 text-purple-600 animate-spin" />
-                  </div>
-                ) : visiblePopularCourses.length === 0 ? (
-                  <div className="p-6 bg-white rounded-2xl border border-slate-100 text-center text-xs text-slate-500">
-                    All courses displayed.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {visiblePopularCourses.map((c) => (
-                      <CourseCard key={c.id} course={c} onSelect={setSelectedCourse} compact />
-                    ))}
-                  </div>
-                )}
-              </div>
+              )}
             </div>
 
             {/* Right Column (4 cols ~ 33%) */}
@@ -620,9 +637,6 @@ export const LearnSphereLandingPage: React.FC<LearnSphereLandingPageProps> = ({
 
               {/* Learning Hours / Statistics Chart */}
               <LearningChart />
-
-              {/* Promotional Go Premium Card */}
-              <PromoCard />
             </div>
           </div>
         </main>

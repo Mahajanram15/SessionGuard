@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, SlidersHorizontal, Bell, ChevronDown, Check } from 'lucide-react';
+import { Search, SlidersHorizontal, Bell, ChevronDown, Check, X } from 'lucide-react';
 
 interface TopHeaderProps {
   searchQuery: string;
@@ -48,21 +48,35 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         {/* Search Bar & Filter Toggle Button */}
         <div className="flex-1 flex items-center space-x-2.5 max-w-2xl">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Search Courses"
-              className="w-full bg-white text-slate-800 text-sm font-medium rounded-full pl-11 pr-4 py-2.5 sm:py-3 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.02)] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all"
+              aria-label="Search Courses"
+              className="w-full bg-white text-slate-800 text-sm font-medium rounded-full pl-11 pr-9 py-2.5 sm:py-3 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.02)] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                title="Clear search"
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <button
+            type="button"
             onClick={() => setShowFilters(!showFilters)}
             title="Filters"
-            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border transition-all shrink-0 ${
+            aria-label="Toggle filters"
+            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border transition-all shrink-0 cursor-pointer ${
               showFilters || hasActiveFilters
                 ? 'bg-purple-600 text-white border-purple-600 shadow-md shadow-purple-500/20'
                 : 'bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50 shadow-[0_2px_10px_rgba(0,0,0,0.02)]'
@@ -104,11 +118,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Categories</span>
             {hasActiveFilters && (
               <button
+                type="button"
                 onClick={() => {
                   onSelectCategory('All');
                   onSelectDifficulty('All');
                 }}
-                className="text-[11px] text-purple-600 hover:text-purple-800 font-semibold"
+                className="text-[11px] text-purple-600 hover:text-purple-800 font-semibold cursor-pointer"
               >
                 Reset
               </button>
@@ -121,9 +136,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               const active = selectedCategory === cat;
               return (
                 <button
+                  type="button"
                   key={cat}
                   onClick={() => onSelectCategory(cat)}
-                  className={`text-xs px-3 py-1.5 rounded-full font-medium transition-all ${
+                  className={`text-xs px-3 py-1.5 rounded-full font-medium transition-all cursor-pointer ${
                     active
                       ? 'bg-purple-600 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -142,9 +158,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               const active = selectedDifficulty === diff;
               return (
                 <button
+                  type="button"
                   key={diff}
                   onClick={() => onSelectDifficulty(diff)}
-                  className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-all flex items-center space-x-1 ${
+                  className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-all flex items-center space-x-1 cursor-pointer ${
                     active
                       ? 'bg-purple-100 text-purple-700 font-bold'
                       : 'text-slate-500 hover:text-slate-800'
