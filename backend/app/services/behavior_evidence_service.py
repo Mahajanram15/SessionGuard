@@ -377,98 +377,136 @@ class BehaviorEvidenceService:
         nav_count = sum(1 for e in events if e.get("event_type") == "navigation")
 
         # Motor Kinematics Analysis
-        straightness = features_dict.get("mouse_path_straightness", 0.5)
-        vel_std = features_dict.get("mouse_std_velocity", 0.0)
+        straightness = float(features_dict.get("mouse_path_straightness") or 0.0)
+        vel_mean = float(features_dict.get("mouse_mean_velocity") or 0.0)
+        vel_std = float(features_dict.get("mouse_std_velocity") or 0.0)
+        pause_count = float(features_dict.get("mouse_pause_count") or 0.0)
+        dir_change_rate = float(features_dict.get("mouse_direction_change_rate") or 0.0)
+        click_std_iv = float(features_dict.get("std_click_interval_ms") or 0.0)
+        scroll_dir_changes = float(features_dict.get("scroll_direction_change_count") or 0.0)
 
         # Detect organic human motion vs robotic trajectory
-        has_natural_mouse = (mouse_count >= 8 and 0.05 <= straightness <= 0.97 and vel_std >= 0.03)
+        has_natural_mouse = (mouse_count >= 8 and 0.001 <= straightness <= 0.97 and vel_std >= 0.03)
         has_robotic_mouse = (mouse_count >= 12 and (straightness >= 0.99 or (straightness >= 0.95 and vel_std < 0.01)))
 
         rapid_api_bursts = api_analysis.rapid_burst_count_100ms
         burst_250 = api_analysis.burst_count_250ms
-
-        # Channel A: Browser Motor Dynamics Score
-        if prob_auto is not None:
-            if has_robotic_mouse:
-                browser_score = max(prob_auto, 0.88)
-            elif has_natural_mouse:
-                browser_score = 0.12
-            elif mouse_count < 20 and rapid_api_bursts == 0 and burst_250 == 0:
-                browser_score = 0.25 if total_events >= 5 else 0.20
-            else:
-                browser_score = prob_auto
-        else:
-            if has_robotic_mouse:
-                browser_score = 0.88
-            elif has_natural_mouse:
-                browser_score = 0.12
-            else:
-                browser_score = 0.25 if total_events >= 5 else 0.20
-
-        # Channel B: Frequency & Burstiness Score
-        events_per_sec = features_dict.get("events_per_second", 0.0)
+        events_per_sec = float(features_dict.get("events_per_second") or 0.0)
         api_rate = api_analysis.call_rate_per_sec
-        rapid_api_bursts = api_analysis.rapid_burst_count_100ms
-        burst_250 = api_analysis.burst_count_250ms
 
-        freq_score = 0.05
+        # Continuous motor complexity factor [0.0 - 1.0]: higher when trajectory has varied velocity, curvature, pauses, and multi-channel events
+        vel_cv = min(2.0, vel_std / max(1.0, vel_mean)) if mouse_count >= 2 else 0.0
+        curvature_term = max(0.0, min(1.0, 1.0 - straightness)) if mouse_count >= 3 else 0.0
+        richness_term = min(
+            1.0,
+            0.35 * min(1.0, mouse_count / 300.0)
+            + 0.25 * min(1.0, pause_count / 25.0)
+            + 0.20 * min(1.0, (click_count + scroll_count + key_count) / 30.0)
+            + 0.20 * min(1.0, dir_change_rate / 10.0),
+        )
+        organic_index = min(1.0, 0.40 * (vel_cv / 2.0) + 0.30 * curvature_term + 0.30 * richness_term)
+
+        # Channel A: Browser Motor Dynamics Score (continuous, evidence-derived)
+        if total_events < 5:
+            # Insufficient browser telemetry: keep in uncertainty spectrum rather than assuming low risk
+            browser_score = round(0.35 + min(0.10, (4 - total_events) * 0.025), 3)
+        elif has_robotic_mouse:
+            robotic_severity = min(1.0, 0.50 * max(0.0, straightness - 0.90) * 10.0 + 0.50 * max(0.0, 1.0 - vel_cv))
+            raw_robo = 0.78 + 0.18 * robotic_severity
+            browser_score = round(max(prob_auto, raw_robo) if prob_auto is not None else raw_robo, 3)
+        elif has_natural_mouse:
+            # Continuous low-to-moderate browser score reflecting each session's actual motor richness & curvature
+            kinematic_browser = 0.24 - 0.18 * organic_index
+            if prob_auto is not None and prob_auto < 0.50:
+                browser_score = round(0.5 * prob_auto + 0.5 * kinematic_browser, 3)
+            else:
+                browser_score = round(kinematic_browser, 3)
+        elif mouse_count < 20 and rapid_api_bursts == 0 and burst_250 == 0:
+            # Sparse/short interaction (<20 mouse events) without robotic signature
+            sparsity_factor = 1.0 - min(1.0, total_events / 30.0)
+            browser_score = round(0.20 + 0.16 * sparsity_factor + 0.06 * (1.0 - organic_index), 3)
+        elif prob_auto is not None:
+            browser_score = round(0.75 * prob_auto + 0.25 * (1.0 - organic_index), 3)
+        else:
+            browser_score = round(0.28 + 0.15 * (1.0 - organic_index), 3)
+
+        # Channel B: Frequency & Burstiness Score (continuous)
         if rapid_api_bursts > 0 or burst_250 >= 3:
-            freq_score = min(1.0, 0.45 + 0.20 * rapid_api_bursts + 0.10 * burst_250)
+            freq_score = min(1.0, 0.45 + 0.15 * rapid_api_bursts + 0.06 * burst_250 + min(0.15, api_rate / 40.0))
         elif api_rate > 5.0 or events_per_sec > 100.0:
-            freq_score = 0.70
+            freq_score = min(0.95, 0.65 + min(0.25, max(0.0, api_rate - 5.0) / 40.0 + max(0.0, events_per_sec - 100.0) / 200.0))
         elif api_rate > 2.0:
-            freq_score = 0.35
+            freq_score = min(0.60, 0.30 + 0.08 * (api_rate - 2.0) + 0.04 * burst_250)
+        else:
+            freq_score = round(
+                min(0.28, 0.03 + 0.05 * api_rate + 0.05 * burst_250 + 0.002 * min(60.0, events_per_sec)),
+                3,
+            )
 
-        # Channel C: API Anomaly Score
-        api_score = 0.05
-        if total_api_calls > 0:
+        # Channel C: API Anomaly Score (continuous)
+        if total_api_calls == 0:
+            api_score = 0.05
+        else:
             err_count = sum(v for k, v in api_analysis.status_code_distribution.items() if int(k) >= 400)
             err_ratio = err_count / total_api_calls
+            max_ep_cnt = max(api_analysis.endpoint_frequencies.values()) if api_analysis.endpoint_frequencies else 0
+            ep_concentration = max_ep_cnt / total_api_calls
             repeated_ep = any(cnt >= 3 and (cnt / total_api_calls) > 0.60 for cnt in api_analysis.endpoint_frequencies.values())
 
-            api_anomaly_accum = 0.05
+            api_anomaly_accum = 0.04 + 0.04 * min(1.0, ep_concentration)
             if repeated_ep:
-                api_anomaly_accum += 0.35
-            if err_ratio > 0.30:
-                api_anomaly_accum += 0.30
+                api_anomaly_accum += 0.25 + 0.15 * max(0.0, ep_concentration - 0.60)
+            elif total_api_calls >= 3 and ep_concentration > 0.50:
+                api_anomaly_accum += 0.12 * (ep_concentration - 0.50)
+
+            api_anomaly_accum += 0.30 * err_ratio + (0.10 if err_ratio > 0.30 else 0.0)
             if rapid_api_bursts > 0:
-                api_anomaly_accum += 0.30
-            api_score = min(1.0, api_anomaly_accum)
+                api_anomaly_accum += min(0.40, 0.25 + 0.05 * rapid_api_bursts)
+            elif api_analysis.mean_interval_ms is not None and api_analysis.mean_interval_ms < 500.0:
+                api_anomaly_accum += 0.12 * (1.0 - api_analysis.mean_interval_ms / 500.0)
 
-        # Channel D: API Structural Complexity Score
-        api_struct_score = 0.05
-        if total_api_calls > 0:
-            has_params = any(len(r.param_keys) > 0 for r in api_analysis_res.records)
-            has_payloads = any(len(r.payload_keys) > 0 for r in api_analysis_res.records)
-            if not has_params and not has_payloads and total_api_calls >= 3:
-                api_struct_score = 0.30
+            api_score = round(min(1.0, api_anomaly_accum), 3)
+
+        # Channel D: API Structural Complexity Score (continuous)
+        if total_api_calls == 0:
+            api_struct_score = 0.05
+        else:
+            bare_calls = sum(1 for r in api_analysis_res.records if not r.param_keys and not r.payload_keys)
+            bare_ratio = bare_calls / total_api_calls
+            ep_diversity = api_analysis.unique_endpoints_count / total_api_calls
+            if bare_calls == total_api_calls and total_api_calls >= 3:
+                api_struct_score = round(0.26 + 0.06 * (1.0 - ep_diversity), 3)
             else:
-                api_struct_score = 0.08
+                api_struct_score = round(0.05 + 0.12 * bare_ratio + 0.04 * (1.0 - ep_diversity), 3)
 
-        # Channel E: Sequence & Navigation Transition Score
-        mean_dwell = features_dict.get("mean_page_dwell_ms", 2000.0)
-        nav_feature_count = features_dict.get("navigation_count", 0.0)
-        click_to_nav = features_dict.get("click_to_navigation_ratio", 1.0)
+        # Channel E: Sequence & Navigation Transition Score (continuous)
+        mean_dwell = float(features_dict.get("mean_page_dwell_ms") or 2000.0)
+        nav_feature_count = float(features_dict.get("navigation_count") or 0.0)
+        click_to_nav = float(features_dict.get("click_to_navigation_ratio") or 1.0)
+        route_rep_ratio = float(features_dict.get("route_repetition_ratio") or 0.0)
 
-        seq_score = 0.08
         if nav_feature_count >= 2 and mean_dwell < 500.0:
-            seq_score = 0.75  # Superhuman rapid route flipping
+            seq_score = round(min(0.90, 0.70 + 0.04 * min(5.0, nav_feature_count - 1.0) + 0.05 * route_rep_ratio), 3)
         elif nav_feature_count >= 2 and click_count == 0:
-            seq_score = 0.60  # Navigating across multiple pages with zero click interactions
+            seq_score = round(min(0.78, 0.56 + 0.04 * min(5.0, nav_feature_count - 1.0) + 0.06 * route_rep_ratio), 3)
         elif nav_feature_count > 0 and click_to_nav < 0.2:
-            seq_score = 0.40
+            seq_score = round(0.36 + 0.10 * (1.0 - click_to_nav / 0.2), 3)
+        else:
+            dwell_risk = 0.04 * max(0.0, min(1.0, (2500.0 - mean_dwell) / 2500.0)) if nav_feature_count > 0 else 0.02
+            click_bal = 0.04 * max(0.0, 1.0 - min(1.0, (click_count + scroll_dir_changes + (1.0 if click_std_iv > 50 else 0.0)) / 10.0))
+            seq_score = round(0.04 + dwell_risk + click_bal + 0.06 * route_rep_ratio, 3)
 
         # Channel F: Cross-Layer Discordance
         cross_disc = 0.05
         if total_api_calls >= 2 and total_events < 5:
             cross_disc = 0.85  # Decoupled headless traffic
         elif total_events >= 50 and total_api_calls == 0 and mean_dwell > 5000:
-            cross_disc = 0.30
+            cross_disc = round(0.25 + min(0.15, (total_events - 50) / 500.0), 3)
         elif total_api_calls > 0 and total_events > 0:
             if ua_bot_detected or (has_robotic_mouse and rapid_api_bursts > 0):
                 cross_disc = round(0.5 * (browser_score + api_score), 3)
             else:
-                cross_disc = round(abs(browser_score - api_score) * 0.2, 3)
+                cross_disc = round(abs(browser_score - api_score) * 0.25, 3)
 
         # 3. Multi-Signal Score Fusion & Policy Decision (weights and thresholds preserved)
         base_integrity = (
@@ -479,19 +517,26 @@ class BehaviorEvidenceService:
             + 0.10 * freq_score
         )
         if ua_bot_detected:
-            base_integrity = max(base_integrity, 0.78)
+            base_integrity = max(base_integrity, 0.72 + 0.20 * browser_score + 0.06 * api_score)
         elif has_robotic_mouse:
-            base_integrity = max(base_integrity, 0.78)
+            base_integrity = max(base_integrity, 0.71 + 0.14 * browser_score + 0.08 * max(api_score, freq_score))
         elif cross_disc >= 0.70 and (rapid_api_bursts > 0 or burst_250 >= 2 or api_score >= 0.40):
-            base_integrity = max(base_integrity, 0.72)
+            base_integrity = max(base_integrity, 0.71 + 0.14 * api_score + 0.05 * freq_score)
+        elif total_events < 5:
+            # Insufficient telemetry (<5 UI events): enforce CHALLENGE band [0.35, 0.69] rather than ALLOW
+            insufficiency_floor = 0.38 + 0.02 * (4 - total_events) + 0.02 * min(3, total_api_calls)
+            base_integrity = min(0.68, max(base_integrity, insufficiency_floor))
         elif cross_disc >= 0.60 or rapid_api_bursts > 0:
             base_integrity = max(base_integrity, 0.35)
 
-        integrity_score = round(base_integrity, 3)
+        integrity_score = round(min(1.0, base_integrity), 3)
 
         if integrity_score >= 0.70:
             decision_action = "BLOCK"
             reason = f"Elevated behavioral integrity score ({integrity_score:.3f}) exceeding risk threshold."
+        elif total_events < 5:
+            decision_action = "CHALLENGE"
+            reason = f"Insufficient behavioral telemetry ({total_events} UI event(s)) — uncertainty preserved ({integrity_score:.3f})."
         elif integrity_score >= 0.35:
             decision_action = "CHALLENGE"
             reason = f"Indeterminate risk spectrum ({integrity_score:.3f}): mixed behavioral signals detected."

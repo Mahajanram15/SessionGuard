@@ -66,11 +66,14 @@ class RiskService:
 
     def _get_eval_data(self, session_id: str, session: Optional[Dict[str, Any]], active_model: str) -> Dict[str, Any]:
         from backend.app.services.behavior_evidence_service import behavior_evidence_service
-        cache_key = f"{session_id}:{active_model}"
+        events_cnt = len(session_service.get_session_events(session_id) or [])
+        apis_cnt = len(session_service.get_session_api_requests(session_id) or [])
+        status_val = session.get("status") if isinstance(session, dict) else None
+        cache_key = f"{session_id}:{active_model}:{events_cnt}:{apis_cnt}:{status_val}"
         if cache_key in self._multi_signal_cache:
             return self._multi_signal_cache[cache_key]
         eval_data = behavior_evidence_service.evaluate_multi_signal_classification(session_id)
-        if session and isinstance(session, dict) and session.get("status") == "COMPLETED":
+        if status_val == "COMPLETED":
             self._multi_signal_cache[cache_key] = eval_data
         return eval_data
 
